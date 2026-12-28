@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "backend"))  # lets this script import the backend's code
 
 from sqlalchemy import func, select  # noqa: E402
+from sqlalchemy.exc import OperationalError  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.codeforces.client import CodeforcesClient, CodeforcesError  # noqa: E402
@@ -66,6 +67,10 @@ def main() -> int:
     except KeyboardInterrupt:
         logger.info("Stopped. Finished users are saved. Run the same command to continue.")
         return 130
+    except OperationalError as error:
+        logger.error("Lost the database: %s", error.orig)
+        logger.error("Finished users are saved. Check `docker compose ps`, then run this again.")
+        return 1
     except CodeforcesError as error:
         logger.error("Could not get the problem list or user list: %s", error)
         return 1

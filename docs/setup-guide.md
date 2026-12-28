@@ -152,7 +152,7 @@ alembic upgrade head
 **Check 1:** the prompt starts with `(.venv)`. You need this in every new terminal that runs Python;
 if it is missing, run the `Activate.ps1` line again from `backend`.
 
-**Check 2:** the tests end with `102 passed`:
+**Check 2:** the tests end with `106 passed`:
 
 ```powershell
 pytest
@@ -311,6 +311,8 @@ stop the database safely, use `docker compose stop`.
 | "No module named ..." | `(.venv)` is not active; activate it |
 | "relation ... does not exist" | run `alembic upgrade head` in `backend` |
 | "Field required ... postgres_user" | the `.env` file is missing; do step B2 |
+| "Database connection problem ... Trying again" | the collector repairs this itself; nothing to do |
+| "Lost the database" | check that `docker compose ps` says `healthy`, then run the same command again |
 | "Stopped after several failures in a row" | Codeforces or your internet is down; wait, then use `--retry-failed` |
 | "PermissionError ... twin_pairs" | the file is open in Excel; close it and run `python scripts/link_twins.py` |
 | "Call limit exceeded" sometimes | normal, it retries by itself; if constant, check that no second copy is running |

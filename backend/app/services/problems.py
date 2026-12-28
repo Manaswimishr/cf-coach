@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.codeforces.schemas import ApiProblemset
 from app.models import Problem
+from app.services.bulk import insert_rows
 
 WIDE_TWIN_GAP = 40
 PROBLEMSET_MAX_AGE = timedelta(hours=24)
@@ -39,7 +40,8 @@ def save_problemset(session: Session, problemset: ApiProblemset) -> int:
         if p.contest_id is not None
     ]
     statement = pg_insert(Problem)
-    session.execute(
+    insert_rows(
+        session,
         statement.on_conflict_do_update(
             index_elements=["contest_id", "index"],
             set_={

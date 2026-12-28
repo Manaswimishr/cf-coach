@@ -127,6 +127,9 @@ Agreed with the user before Phase 1:
   `python scripts/link_twins.py` applies the rules to stored data without any download.
 - Missing rating stays NULL, missing tags become an empty list, unlisted problems are kept but
   flagged, submissions without a contestId are skipped and counted.
+- Insert many rows only with `insert_rows` (`app/services/bulk.py`), never with
+  `session.execute(statement, rows)`. During the full run on Windows, that broke the connection to
+  PostgreSQL in Docker Desktop. The collector also retries a save when the connection breaks.
 - Known caveat: Codeforces displays artificially low ratings during a new account's first
   contests, so rating_at_submission understates skill there. Consider this in Phase 4.
 

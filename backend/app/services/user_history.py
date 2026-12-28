@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.codeforces.schemas import ApiProblem, ApiRatingChange, ApiSubmission
 from app.models import Problem, RatingChange, Submission, User
+from app.services.bulk import insert_rows
 
 
 @dataclass
@@ -59,40 +60,40 @@ def save_user_history(
     problem_ids = find_or_create_problems(session, [s.problem for s in usable])
     timeline = RatingTimeline(rating_changes)
 
-    if usable:
-        session.execute(
-            insert(Submission),
-            [
-                {
-                    "id": s.id,
-                    "user_id": user.id,
-                    "problem_id": problem_ids[(s.problem.contest_id, s.problem.index)],
-                    "created_at": from_unix(s.creation_time_seconds),
-                    "verdict": s.verdict,
-                    "language": s.programming_language,
-                    "participant_type": s.author.participant_type,
-                    "passed_test_count": s.passed_test_count,
-                    "time_ms": s.time_consumed_millis,
-                    "memory_bytes": s.memory_consumed_bytes,
-                    "rating_at_submission": timeline.rating_at(s.creation_time_seconds),
-                }
-                for s in usable
-            ],
-        )
-    if rating_changes:
-        session.execute(
-            insert(RatingChange),
-            [
-                {
-                    "user_id": user.id,
-                    "contest_id": change.contest_id,
-                    "updated_at": from_unix(change.rating_update_time_seconds),
-                    "old_rating": change.old_rating,
-                    "new_rating": change.new_rating,
-                }
-                for change in rating_changes
-            ],
-        )
+    insert_rows(
+        session,
+        insert(Submission),
+        [
+            {
+                "id": s.id,
+                "user_id": user.id,
+                "problem_id": problem_ids[(s.problem.contest_id, s.problem.index)],
+                "created_at": from_unix(s.creation_time_seconds),
+                "verdict": s.verdict,
+                "language": s.programming_language,
+                "participant_type": s.author.participant_type,
+                "passed_test_count": s.passed_test_count,
+                "time_ms": s.time_consumed_millis,
+                "memory_bytes": s.memory_consumed_bytes,
+                "rating_at_submission": timeline.rating_at(s.creation_time_seconds),
+            }
+            for s in usable
+        ],
+    )
+    insert_rows(
+        session,
+        insert(RatingChange),
+        [
+            {
+                "user_id": user.id,
+                "contest_id": change.contest_id,
+                "updated_at": from_unix(change.rating_update_time_seconds),
+                "old_rating": change.old_rating,
+                "new_rating": change.new_rating,
+            }
+            for change in rating_changes
+        ],
+    )
 
     user.fetch_status = "done"
     user.fetched_at = datetime.now(UTC)
@@ -139,17 +140,18 @@ def find_or_create_problems(
     if not keys:
         return {}
 
-    session.execute(
+    insert_rows(
+        session,
         # A problem we already have is left as it is.
         pg_insert(Problem).on_conflict_do_nothing(index_elements=["contest_id", "index"]),
         [
             {
-                "contest_id": contest_id,
-                "index": index,
-                "name": unique[(contest_id, index)].name,
-                "rating": unique[(contest_id, index)].rating,
-                "tags": unique[(contest_id, index)].tags,
-                "in_problemset": False,
+            "contest_id": contest_id,
+            "index": index,
+            "name": unique[(contest_id, index)].name,
+            "rating": unique[(contest_id, index)].rating,
+            "tags": unique[(contest_id, index)].tags,
+            "in_problemset": False,
             }
             for contest_id, index in keys
         ],

@@ -7,18 +7,23 @@ from datetime import timedelta
 
 from sqlalchemy import Engine, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.codeforces.client import CodeforcesClient, CodeforcesError, HandleNotFound
 from app.models import Problem, User
+from app.services.bulk import insert_rows
 from app.services.problems import save_problemset
 from app.services.sampling import band_for, choose_sample
-from app.services.user_history import save_user_history
+from app.services.user_history import SaveCounts, save_user_history
 
 logger = logging.getLogger(__name__)
 
 # This many failures in a row means the API or the network is down, not that users are bad.
 MAX_FAILURES_IN_A_ROW = 5
+
+SAVE_ATTEMPTS = 3
+SECONDS_BEFORE_SAVING_AGAIN = 5
 
 
 @dataclass
@@ -50,7 +55,8 @@ def prepare(engine: Engine, client: CodeforcesClient) -> None:
 
 def save_sample(session: Session, sample) -> None:
     statement = pg_insert(User)
-    session.execute(
+    insert_rows(
+        session,
         # Someone already looked up in the app can be drawn too. They become "sampled" and are
         # collected again, so that all training data comes from the same period.
         statement.on_conflict_do_update(
@@ -133,13 +139,28 @@ def collect_user(engine: Engine, client: CodeforcesClient, user_id: int) -> str:
     submissions = client.get_submissions(handle)
     rating_changes = client.get_rating_changes(handle)
 
-    with Session(engine) as session, session.begin():
-        user = session.get_one(User, user_id)
-        counts = save_user_history(session, user, submissions, rating_changes)
+    counts = save_with_retries(engine, user_id, submissions, rating_changes)
     return (
         f"{handle}: {counts.saved} submissions, {len(rating_changes)} rating changes "
         f"(skipped {counts.team} team, {counts.no_contest} without contest)"
     )
+
+
+def save_with_retries(engine: Engine, user_id: int, submissions, rating_changes) -> SaveCounts:
+    """Save one user. If the database connection breaks, try again with a new one.
+
+    This is safe because a broken connection undoes the whole transaction.
+    """
+    for attempt in range(1, SAVE_ATTEMPTS + 1):
+        try:
+            with Session(engine) as session, session.begin():
+                user = session.get_one(User, user_id)
+                return save_user_history(session, user, submissions, rating_changes)
+        except OperationalError as error:
+            if attempt == SAVE_ATTEMPTS:
+                raise
+            logger.warning("Database connection problem: %s. Trying again.", error.orig)
+            time.sleep(SECONDS_BEFORE_SAVING_AGAIN)
 
 
 def mark(engine: Engine, user_id: int, status: str, error: str) -> None:

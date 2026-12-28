@@ -128,6 +128,19 @@ For each choice: what, why, and why not the main alternative.
   timeouts and a fake transport for tests.
 - **Why not `requests`:** faking responses would need yet another library.
 
+### Few large INSERT statements, and retry when the connection breaks
+- **What happened:** the full run on Windows stopped twice at the same user with "server closed the
+  connection unexpectedly". The PostgreSQL log showed no crash, only "connection to client lost". So
+  the connection between Windows and the Docker container broke, not the database.
+- **Likely reason (not proven):** passing a list to `session.execute` sends one INSERT per row. For
+  this user, thousands of answers came back while thousands of rows were still being sent. The same
+  user could be saved without problems on Linux.
+- **What:** up to 1000 rows go into one INSERT, so 6,586 statements became 7. If the connection still
+  breaks, the collector saves the user again with a new connection, up to 3 times.
+- **Why retrying is safe:** a broken connection undoes the whole transaction, so nothing is half saved.
+- **Why not `COPY`:** it is the fastest way, but it cannot do `ON CONFLICT`, which problems and users
+  need. One method for all tables is simpler.
+
 ## Phase 2
 
 ### Fetch during the request, with a lock per handle

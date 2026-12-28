@@ -1,11 +1,13 @@
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.codeforces.client import CodeforcesUnavailable, HandleNotFound
 from app.codeforces.schemas import ApiProblemset, ApiRatedUser, ApiRatingChange, ApiSubmission
 from app.models import RatingChange, Submission, User
 from app.services.collector import collect, prepare, users_to_collect
+from app.services.user_history import save_user_history
 
 
 class FakeClient:
@@ -129,3 +131,39 @@ def test_a_looked_up_user_who_is_drawn_becomes_sampled(engine, client):
     assert count(engine, User) == 8
     assert count(engine, User, User.source == "sampled") == 8
     assert len(users_to_collect(engine, None, False)) == 8  # and gets collected like the others
+
+
+def break_connection_after_saving(monkeypatch, times):
+    """Let PostgreSQL really close the connection, just before the commit."""
+    monkeypatch.setattr("app.services.collector.SECONDS_BEFORE_SAVING_AGAIN", 0)
+    attempts = []
+
+    def save(session, *args):
+        attempts.append(1)
+        counts = save_user_history(session, *args)
+        if len(attempts) <= times:
+            session.execute(text("SELECT pg_terminate_backend(pg_backend_pid())"))
+        return counts
+
+    monkeypatch.setattr("app.services.collector.save_user_history", save)
+    return attempts
+
+
+def test_a_broken_database_connection_is_retried(engine, client, monkeypatch):
+    attempts = break_connection_after_saving(monkeypatch, times=2)
+    result = run(engine, client, limit=1)
+    assert (result.done, result.failed, len(attempts)) == (1, 0, 3)
+    assert len(client.requested) == 1  # the user is not downloaded again
+    assert count(engine, Submission) == 1
+
+
+def test_gives_up_after_three_broken_connections_and_can_continue(engine, client, monkeypatch):
+    with monkeypatch.context() as patch:
+        attempts = break_connection_after_saving(patch, times=99)
+        with pytest.raises(OperationalError):
+            run(engine, client, limit=1)
+    assert len(attempts) == 3
+    assert count(engine, Submission) == 0
+    assert count(engine, User, User.fetch_status == "pending") == 8  # not marked as failed
+
+    assert run(engine, client, limit=1).done == 1
