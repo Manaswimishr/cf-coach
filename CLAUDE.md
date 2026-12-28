@@ -6,8 +6,8 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 ## Current progress
 
 - [x] Phase 0: Setup
-- [ ] Phase 1: Data collection (start only when the user says continue)
-- [ ] Phase 2: Profile page
+- [x] Phase 1: Data collection (code done; the full run happens on the user's machine)
+- [ ] Phase 2: Profile page (start only when the user says continue)
 - [ ] Phases 3-8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
@@ -114,7 +114,10 @@ Agreed with the user before Phase 1:
 - Save the chosen handles once, so a restart uses the same sample.
 - `users.source` (`sampled` / `on_demand`) keeps looked-up users out of training.
 - `problems.in_problemset` marks problems missing from problemset.problems.
-- `problems.canonical_problem_id` links Div1/Div2 twins (same name, adjacent contest ids).
+- `problems.canonical_problem_id` links Div1/Div2 twins: one unlisted and one listed problem, same
+  name, adjacent contest ids, ratings not in conflict. Two listed problems are never twins (515B
+  and 516E share a name but differ). Open question for the user: some real twins are up to 35
+  contest ids apart (1586/1583, 1230/1210) and are not linked yet.
   **Log every matched pair** so the user can spot-check them.
 - Missing rating stays NULL, missing tags become an empty list, unlisted problems are kept but
   flagged, submissions without a contestId are skipped and counted.
@@ -165,4 +168,5 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
   questions and answers.
 - If something here is wrong or cannot work, say so instead of working around it silently.
 
-Run and test commands are in `README.md`.
+Run and test commands are in `README.md`. Setup from an empty computer is in
+`docs/setup-guide.md`. Keep the Windows (PowerShell) commands in both accurate.

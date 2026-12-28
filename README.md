@@ -3,13 +3,18 @@
 A Codeforces practice coach. Enter a handle to see your strong and weak topics, and (in later
 phases) get problem recommendations and a C++ code visualizer.
 
-**Status:** Phase 0 (setup) is done. See [CLAUDE.md](CLAUDE.md) for the full plan.
+**Status:** Phases 0 (setup) and 1 (data collection) are done. See [CLAUDE.md](CLAUDE.md) for the
+full plan.
+
+**New computer with nothing installed?** Follow [docs/setup-guide.md](docs/setup-guide.md) instead
+of this page. It goes step by step, with a check after each step.
 
 ## What you need
 
 - Python 3.11 or newer
 - Node.js 22.12 or newer
 - Docker Desktop, running
+- About 10 GB of free disk space
 
 ## First-time setup
 
@@ -49,8 +54,8 @@ pip install -r requirements-dev.txt
 alembic upgrade head
 ```
 
-If PowerShell refuses to run `Activate.ps1`, run this once in the same terminal and try again:
-`Set-ExecutionPolicy -Scope Process RemoteSigned`
+If PowerShell says that running scripts is disabled (for `Activate.ps1` or `npm`), run this once
+and try again: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
 **4. Frontend packages** (new terminal, from the repo root)
 
@@ -81,9 +86,38 @@ API docs are at http://127.0.0.1:8000/docs.
 To stop: Ctrl+C in both terminals, then `docker compose stop` (your data is kept).
 `docker compose down -v` also **deletes the database**.
 
+## Collecting data
+
+Run from the repo root, with the virtual environment activated and the database running. After
+pulling new code, first run `alembic upgrade head` in `backend`.
+
+Test run, about 30 seconds:
+
+```bash
+python scripts/collect_data.py --limit 5
+```
+
+Full run, about 4.5 to 5 hours. Stop with Ctrl+C at any time; the same command continues:
+
+```bash
+python scripts/collect_data.py
+```
+
+Try failed users again:
+
+```bash
+python scripts/collect_data.py --retry-failed
+```
+
+These commands are the same on Windows. The collector and the backend share one request limit
+through the database, so both may run at the same time **only if they use the same database**.
+Never run a second copy of the project with its own database at the same time. That also applies to
+a second computer on the same internet connection.
+
 ## Tests
 
-From `backend`, with the virtual environment activated:
+The database must be running. Tests use their own database, `<POSTGRES_DB>_test`, and never touch
+your collected data. From `backend`, with the virtual environment activated:
 
 ```bash
 pytest
@@ -108,12 +142,13 @@ npm run build
 | Folder | Contents |
 |---|---|
 | `backend/app/api` | HTTP endpoints |
-| `backend/app/services` | Application logic (from Phase 1) |
+| `backend/app/services` | Application logic: sampling, collecting, saving |
 | `backend/app/models` | Database tables |
-| `backend/app/codeforces` | The Codeforces API client (from Phase 1) |
+| `backend/app/codeforces` | The Codeforces API client and rate limiter |
 | `backend/alembic` | Database migrations |
 | `frontend` | React app |
-| `scripts` | Command-line scripts (from Phase 1) |
+| `scripts` | Command-line scripts |
+| `data` | Generated files, such as the twin list (never committed) |
 | `ml` | Models (from Phase 3) |
 | `visualizer` | C++ visualizer (from Phase 6) |
 | `docs` | Decisions and a simple explanation of each phase |

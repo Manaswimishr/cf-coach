@@ -44,3 +44,74 @@ For each choice: what, why, and why not the main alternative.
 - **Why:** the same versions install everywhere. npm does the same through `package-lock.json`.
 - **Why not `uvicorn[standard]`:** its extras are for speed and nicer reloading. We do not need
   them, and one of them does not support Windows.
+
+## Phase 1
+
+### The rate limit lives in a PostgreSQL row
+- **What:** lock the row, take the next free time slot, commit, then sleep until the slot.
+- **Why:** it works across threads and processes, so the backend and the collector can run together.
+  Committing before sleeping means the lock is held for milliseconds, not seconds.
+- **Why not `threading.Lock`:** it only works inside one process. **Why not Redis:** another service
+  to run, and the database already does the job.
+- **Limit:** it only covers processes that use the same database.
+
+### 2.1 seconds between requests, not exactly 2
+- **Why:** a program can wake from sleep a little late, which would bring it closer to the next
+  request. The extra 0.1 s covers that and adds only about 13 minutes to the full run.
+
+### Retry everything except "handle not found"
+- **What:** up to 5 attempts, waiting 5, 10, 20 and 40 seconds. Each retry also obeys the limit.
+- **Why:** outages and "Call limit exceeded" go away; a missing handle does not.
+- **Also:** the collector stops after 5 failed users in a row, because then the API or the network
+  is down, and continuing would only mark good users as failed.
+
+### Extra tables and columns compared with the original plan
+| Added | Why |
+|---|---|
+| `api_rate_limit` table | the shared limit above |
+| `users.source` | keeps looked-up users out of the training data |
+| `users.sample_order` | the fixed collection order; makes `--limit 5` always mean the same 5 users |
+| `users.fetch_status` value `not_found` | so `--retry-failed` never retries missing handles |
+| `problems.in_problemset` | separates official problems from gym and other unlisted ones |
+| `problems.canonical_problem_id` | counts a Div1/Div2 shared problem once |
+
+### Save the whole sample first, then collect in random order
+- **Why:** ratings change daily, so sampling again after a restart would choose different people. In
+  random order, even a half-finished run covers all bands in fair proportion.
+- **Why not band by band:** stopping early would leave some bands empty.
+
+### One transaction per user, delete then insert
+- **Why:** a crash can only lose the user in progress. Saving a user twice gives the same rows.
+- **Why not update row by row:** more code, and rows removed on Codeforces would stay.
+
+### Incomplete and unlisted problems
+| Case | Decision |
+|---|---|
+| No rating | store NULL; never invent a number |
+| No tags | store an empty list |
+| Not in problemset.problems (gym, twins, special contests) | keep, `in_problemset = false` |
+| No `contestId` (for example the old acm.sgu.ru archive) | skip the submission and count it |
+
+- **Why keep unlisted problems:** they are real practice, and filtering later is easy. Data that was
+  never stored would need another 4.5 hours.
+
+### Twins: one unlisted + one listed problem, never two listed
+- **Why:** real data showed that "same name, adjacent contest" alone is wrong. 515B (rated 1300) and
+  516E (rated 3100) share a name but are different problems, and both are listed. Codeforces lists a
+  truly shared problem only once.
+- **Known gap:** some twins are more than one contest id apart (1586/1583) and are not linked yet.
+- **To check:** every pair is written to `data/twin_pairs.csv` with links.
+
+### Tags as a PostgreSQL array
+- **Why:** tags are always read together with their problem, and `unnest(tags)` splits them for
+  statistics.
+- **Why not a separate tags table:** two more tables and joins, for no feature that we need.
+
+### Tests run on a real PostgreSQL database
+- **Why:** the code depends on row locks, arrays and `ON CONFLICT`. SQLite lacks or changes these,
+  so tests on it could pass while the real app fails.
+
+### httpx2 for HTTP
+- **Why:** FastAPI's test client already needs it, so it is one library instead of two. It has
+  timeouts and a fake transport for tests.
+- **Why not `requests`:** faking responses would need yet another library.
