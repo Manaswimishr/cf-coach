@@ -18,7 +18,7 @@ const formatMonth = (time: number) =>
 export function RatingChart({ history }: { history: RatingPoint[] }) {
   if (history.length === 0) {
     return (
-      <section>
+      <section className="card wide">
         <h2>Rating history</h2>
         <p className="muted">No rated contests yet.</p>
       </section>
@@ -33,10 +33,10 @@ export function RatingChart({ history }: { history: RatingPoint[] }) {
   }));
 
   return (
-    <section>
+    <section className="card wide">
       <h2>Rating history</h2>
       <p className="muted">Rating after each rated contest</p>
-      <ResponsiveContainer width="100%" height={260}>
+      <ResponsiveContainer width="100%" height={250}>
         <LineChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke={colors.grid} />
           {/* A number axis, so that a long break between contests also looks long. */}

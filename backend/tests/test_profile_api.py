@@ -149,7 +149,65 @@ def test_rating_history_is_in_time_order(api):
     assert [p["new_rating"] for p in points] == [1602, 1764, 1878, 3382, 3408]
 
 
-@pytest.mark.parametrize("path", ["summary", "topics", "rating-history"])
+def test_activity_uses_the_local_dates_of_the_viewer(api, engine, codeforces):
+    # 20:00 UTC yesterday is already today in India (UTC+5:30), but still yesterday in New York.
+    now = datetime.now(UTC)
+    late = (now - timedelta(days=1)).replace(hour=20, minute=0, second=0, microsecond=0)
+    codeforces.submissions = codeforces.submissions[-1:]
+    codeforces.submissions[0].creation_time_seconds = int(late.timestamp())
+
+    def day_in(timezone):
+        body = api.get("/users/tourist/activity", params={"timezone": timezone}).json()
+        [day] = body["days"]
+        assert day["submissions"] == body["longest_streak"] == 1
+        return day["day"]
+
+    assert day_in("Asia/Kolkata") == now.date().isoformat()
+    assert day_in("Asia/Calcutta") == now.date().isoformat()  # the old name, sent by Chrome
+    assert day_in("America/New_York") == late.date().isoformat()
+
+
+def test_activity_covers_the_last_year_but_the_longest_streak_covers_everything(api):
+    body = api.get("/users/tourist/activity").json()
+    assert body["longest_streak"] >= 1
+    assert all(day["day"] >= body["first_day"] for day in body["days"])
+
+
+@pytest.mark.parametrize("timezone", ["Nope/Zone", "../secret", "Asia", ""])
+def test_bad_time_zone_is_rejected(api, codeforces, timezone):
+    response = api.get("/users/tourist/activity", params={"timezone": timezone})
+    assert response.status_code == 422
+
+
+def test_breakdown_agrees_with_the_summary(api):
+    body = api.get("/users/tourist/breakdown").json()
+    summary = api.get("/users/tourist/summary").json()
+    assert body["solved_by_rating"] == [
+        {"rating": 2000, "solved": 1},
+        {"rating": 2400, "solved": 2},
+    ]
+    assert body["solved_unrated"] == 1
+    assert summary["solved"] == 4
+    verdicts = {v["verdict"]: v["submissions"] for v in body["verdicts"]}
+    assert verdicts == {"OK": 4, "WRONG_ANSWER": 1, "RUNTIME_ERROR": 1, "COMPILATION_ERROR": 1}
+
+
+def test_a_problem_solved_in_both_twin_contests_counts_once(api, codeforces):
+    # Add an accepted solution of 444C, the original of 445E, which is already solved.
+    twin = next(s for s in codeforces.submissions if s.problem.contest_id == 445)
+    original = twin.model_copy(deep=True)
+    original.id = 1
+    original.problem.contest_id, original.problem.index = 444, "C"
+    codeforces.submissions.append(original)
+    body = api.get("/users/tourist/breakdown").json()
+    assert {"rating": 2400, "solved": 2} in body["solved_by_rating"]  # still 2
+    assert body["verdicts"][0] == {"verdict": "OK", "submissions": 5}  # but one more submission
+
+
+PATHS = ["summary", "topics", "rating-history", "activity", "breakdown"]
+
+
+@pytest.mark.parametrize("path", PATHS)
 def test_errors_are_clear(api, engine, codeforces, path):
     codeforces.error = HandleNotFound("handle: User with handle nobody not found")
     response = api.get(f"/users/nobody/{path}")

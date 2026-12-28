@@ -1,11 +1,13 @@
-"""The three endpoints behind the profile page."""
+"""The endpoints behind the profile page."""
 
-from datetime import UTC, datetime, timedelta
+from collections import Counter
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from statistics import mean
+from zoneinfo import ZoneInfo
 
 import httpx2
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
@@ -14,6 +16,7 @@ from app.codeforces.client import CodeforcesClient
 from app.codeforces.rate_limiter import RateLimiter
 from app.db import get_engine, get_session
 from app.models import RatingChange, Submission, User
+from app.services.activity import count_by_local_day, find_streaks, heatmap_start
 from app.services.profile import get_user_id, load_attempts
 from app.services.topics import Label, summarize_problems, topic_stats
 
@@ -64,6 +67,35 @@ class RatingPoint(BaseModel):
     new_rating: int
 
 
+class DayCount(BaseModel):
+    day: date
+    submissions: int
+
+
+class ActivityResponse(BaseModel):
+    first_day: date  # the heatmap runs from here to today
+    today: date
+    days: list[DayCount]  # only days with submissions
+    current_streak: int
+    longest_streak: int  # over the whole history, not only the heatmap
+
+
+class RatingCount(BaseModel):
+    rating: int
+    solved: int
+
+
+class VerdictCount(BaseModel):
+    verdict: str | None  # None: still being judged
+    submissions: int
+
+
+class BreakdownResponse(BaseModel):
+    solved_by_rating: list[RatingCount]  # easiest first
+    solved_unrated: int
+    verdicts: list[VerdictCount]  # most frequent first
+
+
 @lru_cache
 def get_client() -> CodeforcesClient:
     """One shared client. It gives up sooner than the collector, because a person is waiting."""
@@ -78,7 +110,7 @@ def get_profile_user(
     client: CodeforcesClient = Depends(get_client),
     session: Session = Depends(get_session),
 ) -> User:
-    """Shared by all three endpoints: the user, with fresh data and at least one submission."""
+    """Shared by all endpoints: the user, with fresh data and at least one submission."""
     user = session.get_one(User, get_user_id(engine, client, handle))
     if session.scalar(select(Submission.id).where(Submission.user_id == user.id).limit(1)) is None:
         raise NoSubmissions(f"{user.handle} has no individual submissions yet.")
@@ -132,3 +164,60 @@ def rating_history(
         .order_by(RatingChange.updated_at, RatingChange.contest_id)
     )
     return [RatingPoint.model_validate(change) for change in changes]
+
+
+def get_zone(timezone: str = "UTC") -> ZoneInfo:
+    """Read ?timezone=Asia/Kolkata, the name that browsers report."""
+    try:
+        return ZoneInfo(timezone)
+    except (KeyError, ValueError, OSError):  # unknown name, malformed name, name of a folder
+        raise HTTPException(422, f"Unknown time zone '{timezone}'") from None
+
+
+@router.get("/activity", responses=ERRORS)
+def activity(
+    zone: ZoneInfo = Depends(get_zone),
+    user: User = Depends(get_profile_user),
+    session: Session = Depends(get_session),
+) -> ActivityResponse:
+    times = session.scalars(select(Submission.created_at).where(Submission.user_id == user.id))
+    counts = count_by_local_day(times, zone)
+    today = datetime.now(zone).date()
+    first_day = heatmap_start(today)
+    streaks = find_streaks(counts, today)
+    return ActivityResponse(
+        first_day=first_day,
+        today=today,
+        days=[
+            DayCount(day=day, submissions=count)
+            for day, count in sorted(counts.items())
+            if day >= first_day
+        ],
+        current_streak=streaks.current,
+        longest_streak=streaks.longest,
+    )
+
+
+@router.get("/breakdown", responses=ERRORS)
+def breakdown(
+    user: User = Depends(get_profile_user), session: Session = Depends(get_session)
+) -> BreakdownResponse:
+    attempts = load_attempts(session, user.id)
+    # One result per canonical problem, so twins and repeated solutions count once.
+    solved = Counter(
+        result.problem_rating
+        for result in summarize_problems(attempts)
+        if result.solved_at is not None
+    )
+    unrated = solved.pop(None, 0)
+    verdicts = Counter(attempt.verdict for attempt in attempts)
+    return BreakdownResponse(
+        solved_by_rating=[
+            RatingCount(rating=rating, solved=count) for rating, count in sorted(solved.items())
+        ],
+        solved_unrated=unrated,
+        verdicts=[
+            VerdictCount(verdict=verdict, submissions=count)
+            for verdict, count in verdicts.most_common()
+        ],
+    )

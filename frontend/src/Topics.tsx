@@ -31,7 +31,7 @@ const signed = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
 export function Topics({ topics, rated }: { topics: Topic[]; rated: boolean }) {
   const scored = topics.filter((topic) => topic.score !== null);
   return (
-    <section>
+    <section className="card full">
       <h2>Topics</h2>
       {scored.length > 0 ? (
         <TopicChart topics={scored} />

@@ -180,3 +180,38 @@ For each choice: what, why, and why not the main alternative.
 - **To check again:** on the first 8 users the 0.10 cutoff gave many strong and few weak topics. One
   reason is that harder problems have more tags, and solving them gives a larger diff. Look at the
   full sample before Phase 3 uses weak tags.
+
+## Phase 2.5
+
+### The handle is remembered in the browser (localStorage)
+- **Why:** it needs no account, no cookie and no server storage, and clearing it is one line.
+- **Why not a cookie:** cookies are sent with every request, and the server does not need this.
+- **Limit:** it works per browser. Accounts (Phase 5.5) can follow the user to other devices.
+
+### The browser sends its time zone; the backend groups by day
+- **Why:** a submission at 01:30 in India is still "yesterday" in UTC. Grouping by UTC would show
+  wrong days and break streaks. Calculating in the backend lets pytest test it.
+- **Why not send all timestamps to the browser:** more data, and the logic would have no tests,
+  because the project has no frontend test tool.
+
+### `zoneinfo` + `tzdata`, not PostgreSQL's time zones
+- **Why:** Chrome in India reports `Asia/Calcutta`, an old name. The PostgreSQL image does not know
+  old names and answers with an error. The `tzdata` package knows them, also on Windows, which has no
+  time zone list of its own.
+
+### What counts for a streak
+- **What:** any stored submission, whatever its verdict. A streak that reached yesterday is still
+  "current", because today is not over.
+- **Why not only solved problems:** the heatmap shows submissions, so a colored day should always
+  count. Effort on a hard problem is practice too.
+- **Limit:** team submissions are not stored, so days with only team contests look empty.
+
+### Two endpoints, `/activity` and `/breakdown`
+- **Why separate from `/summary`:** only the activity depends on the viewer's time zone.
+- **Why nothing is stored:** everything is calculated from existing tables, so there is no schema
+  change and nothing can become outdated.
+
+### Heatmap from plain HTML; other charts from Recharts
+- **Why:** Recharts has no heatmap. A CSS grid with one box per day is about 40 lines.
+- **Colors:** one blue that gets darker, with fixed limits (1, 3, 6, 10), so the same color means the
+  same number for every user.

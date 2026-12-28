@@ -3,7 +3,7 @@
 A Codeforces practice coach. Enter a handle to see your strong and weak topics, and (in later
 phases) get problem recommendations and a C++ code visualizer.
 
-**Status:** Phases 0 (setup), 1 (data collection) and 2 (profile page) are done. See [CLAUDE.md](CLAUDE.md) for the
+**Status:** Phases 0 (setup), 1 (data collection), 2 (profile page) and 2.5 (dashboard) are done. See [CLAUDE.md](CLAUDE.md) for the
 full plan.
 
 **New computer with nothing installed?** Follow [docs/setup-guide.md](docs/setup-guide.md) instead

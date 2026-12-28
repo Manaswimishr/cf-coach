@@ -15,3 +15,6 @@ export const AXIS = {
   tickLine: false,
   axisLine: { stroke: colors.grid },
 };
+
+/** From no submissions to many: one color that gets darker. */
+export const heatmapColors = ["#e6eaee", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"];

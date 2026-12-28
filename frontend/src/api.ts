@@ -36,10 +36,27 @@ export type RatingPoint = {
   new_rating: number;
 };
 
+/** Days are plain dates like "2026-03-10", already in the viewer's time zone. */
+export type Activity = {
+  first_day: string;
+  today: string;
+  days: { day: string; submissions: number }[];
+  current_streak: number;
+  longest_streak: number;
+};
+
+export type Breakdown = {
+  solved_by_rating: { rating: number; solved: number }[];
+  solved_unrated: number;
+  verdicts: { verdict: string | null; submissions: number }[];
+};
+
 export type Profile = {
   summary: Summary;
   topics: Topic[];
   ratingHistory: RatingPoint[];
+  activity: Activity;
+  breakdown: Breakdown;
 };
 
 /** Throws if the backend itself cannot be reached. */
@@ -55,13 +72,16 @@ export async function fetchHealth(): Promise<Health> {
 export async function fetchProfile(handle: string): Promise<Profile> {
   const base = `/api/users/${encodeURIComponent(handle)}`;
   // The first request makes the backend fetch a new user from Codeforces, which takes a few
-  // seconds. After that, the other two are answered from the database.
+  // seconds. After that, the others are answered from the database.
   const summary = await getJson<Summary>(`${base}/summary`);
-  const [topics, ratingHistory] = await Promise.all([
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const [topics, ratingHistory, activity, breakdown] = await Promise.all([
     getJson<Topic[]>(`${base}/topics`),
     getJson<RatingPoint[]>(`${base}/rating-history`),
+    getJson<Activity>(`${base}/activity?timezone=${encodeURIComponent(timezone)}`),
+    getJson<Breakdown>(`${base}/breakdown`),
   ]);
-  return { summary, topics, ratingHistory };
+  return { summary, topics, ratingHistory, activity, breakdown };
 }
 
 /** Throws an Error whose message can be shown to the visitor. */

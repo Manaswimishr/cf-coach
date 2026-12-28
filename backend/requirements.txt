@@ -6,3 +6,6 @@ SQLAlchemy==2.1.10
 psycopg[binary]==3.3.11
 httpx2==2.18.3
 alembic==1.20.1
+# Time zone names. Windows has no list of its own, and some Linux systems lack old names that
+# browsers still send, such as Asia/Calcutta. Not pinned, because newer rules are always better.
+tzdata>=2025.2

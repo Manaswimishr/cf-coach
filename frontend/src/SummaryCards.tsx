@@ -1,31 +1,36 @@
 import type { Summary } from "./api";
 
 export function SummaryCards({ summary }: { summary: Summary }) {
-  const cards: [string, number | null][] = [
-    ["Rating", summary.rating],
-    ["Highest rating", summary.max_rating],
+  const numbers: [string, number | null][] = [
     ["Problems solved", summary.solved],
-    ["Solved in the last 30 days", summary.solved_last_30_days],
+    ["Solved in 30 days", summary.solved_last_30_days],
     ["Average solved rating", summary.average_solved_rating],
     ["Rated contests", summary.contests],
   ];
   return (
-    <section>
-      <h2>
-        <a href={`https://codeforces.com/profile/${summary.handle}`}>{summary.handle}</a>
-      </h2>
-      <dl className="cards">
-        {cards.map(([label, value]) => (
+    <section className="card full summary">
+      <div>
+        <h2>
+          <a href={`https://codeforces.com/profile/${summary.handle}`}>{summary.handle}</a>
+        </h2>
+        <p className="rating">{summary.rating ?? "Unrated"}</p>
+        <p className="muted">
+          {summary.max_rating === null
+            ? "No rated contest yet"
+            : `Current rating, highest ${summary.max_rating}`}
+        </p>
+      </div>
+      <dl>
+        {numbers.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd>{value === null ? "–" : value}</dd>
+            <dd>{value ?? "–"}</dd>
           </div>
         ))}
       </dl>
-      <p className="muted">
-        {summary.submissions.toLocaleString("en")} submissions on{" "}
-        {summary.attempted.toLocaleString("en")} problems, without team submissions. Updated{" "}
-        {new Date(summary.fetched_at).toLocaleString()}.
+      <p className="muted updated">
+        {summary.submissions} submissions on {summary.attempted} problems. Team submissions are not
+        included. Updated {new Date(summary.fetched_at).toLocaleString()}.
       </p>
     </section>
   );

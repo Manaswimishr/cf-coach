@@ -8,8 +8,9 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 0: Setup
 - [x] Phase 1: Data collection (code done; the full run happens on the user's machine)
 - [x] Phase 2: Profile page
+- [x] Phase 2.5: Dashboard
 - [ ] Phase 3: Baseline recommender (start only when the user says continue)
-- [ ] Phases 4-8: not started. Do NOT build or stub their features early.
+- [ ] Phases 4-8, including 5.5: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
 
@@ -29,10 +30,13 @@ Update this list at the end of each phase.
 0. Setup
 1. Data collection
 2. Profile page
+2.5. Dashboard: remembered handle, activity heatmap, difficulty and verdict breakdown, own design
 3. Baseline recommender (rating + weak tags), time-based train/test split, hit rate@10
 4. Models: logistic regression, then XGBoost; cosine-similarity similar users; compare AUC
    and hit rate@10
 5. Recommendations in the app, adaptive difficulty, revisit reminders
+5.5. User accounts: Google or GitHub sign-in, saved recommendations and revisit history, handle
+   ownership verification
 6. Visualizer core: Monaco editor, GDB Python API inside Docker, variables, arrays, vectors
 7. Visualizer advanced: recursion call stack, trees, graphs
 8. Ship: security hardening, tests, deployment, README, demo
@@ -165,6 +169,30 @@ Decided while building Phase 2:
 Frontend: handle search, summary cards, rating history line chart, topic chart and table,
 loading and error states. Clean and simple, usable on mobile.
 Done when: entering the user's handle shows numbers that match their Codeforces profile.
+
+## Phase 2.5: dashboard
+
+- The last handle is remembered in this browser only (localStorage), with a "Forget" button. Only
+  handles that loaded successfully are remembered.
+- GET `/users/{handle}/activity?timezone=Asia/Kolkata`: submissions per day for the last 12 months,
+  current and longest streak. Days are the VIEWER'S local dates. A streak day is a day with at least
+  one stored submission of any verdict. A streak is still alive if it reached yesterday.
+- GET `/users/{handle}/breakdown`: solved problems by rating (unique canonical problems; unrated
+  counted separately) and all submissions by verdict.
+- Time zones use Python's `zoneinfo` with the `tzdata` package, never PostgreSQL: Chrome sends old
+  names such as `Asia/Calcutta`, which the database image does not know.
+- Own design, not a copy of Codeforces. Must work on mobile.
+- No schema change.
+
+## Phase 5.5: user accounts (recorded only; do NOT build before Phase 5 is done)
+
+- Sign in with Google or GitHub. No passwords of our own.
+- Save recommendations and revisit history for each account.
+- Verify that an account really owns its Codeforces handle, using only the official API.
+- The `users` table means *Codeforces users*. Accounts need their own table that links to it.
+- The app must stay usable without signing in.
+- Decide with the user first: the verification method, and whether one handle can belong to several
+  accounts.
 
 ## How to work
 
