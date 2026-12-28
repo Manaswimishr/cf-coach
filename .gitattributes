@@ -1,0 +1,2 @@
+# Store LF line endings, so Windows and Linux checkouts do not show false changes
+* text=auto eol=lf

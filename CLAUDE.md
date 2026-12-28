@@ -1,0 +1,168 @@
+# CF Coach (working name)
+
+A Codeforces practice coach, built by a 3rd year BTech CSE student who must be able to
+explain every part in depth in an interview. **Prefer simple, readable code over clever code.**
+
+## Current progress
+
+- [x] Phase 0: Setup
+- [ ] Phase 1: Data collection (start only when the user says continue)
+- [ ] Phase 2: Profile page
+- [ ] Phases 3-8: not started. Do NOT build or stub their features early.
+
+Update this list at the end of each phase.
+
+## Final product
+
+1. User enters only a Codeforces handle.
+2. App shows strong and weak topics, rating history and progress.
+3. A model predicts the probability that the user solves a given unsolved problem.
+4. App recommends problems using similar users' histories plus that probability, with
+   difficulty rising as the user improves.
+5. App reminds the user to revisit problems that took several attempts.
+6. A visualizer replays C++ code line by line (variables, arrays, vectors, then recursion,
+   then trees and graphs).
+
+## Phases
+
+0. Setup
+1. Data collection
+2. Profile page
+3. Baseline recommender (rating + weak tags), time-based train/test split, hit rate@10
+4. Models: logistic regression, then XGBoost; cosine-similarity similar users; compare AUC
+   and hit rate@10
+5. Recommendations in the app, adaptive difficulty, revisit reminders
+6. Visualizer core: Monaco editor, GDB Python API inside Docker, variables, arrays, vectors
+7. Visualizer advanced: recursion call stack, trees, graphs
+8. Ship: security hardening, tests, deployment, README, demo
+
+The schema and folder structure must let later phases fit without rewrites.
+
+## Stack (do not substitute without asking)
+
+- Frontend: React + Vite + TypeScript, Recharts
+- Backend: Python 3.11+, FastAPI, Pydantic
+- Database: PostgreSQL, SQLAlchemy 2, Alembic migrations
+- Data work (later): pandas, NumPy, scikit-learn, XGBoost
+- Tests: pytest
+- No Redis, microservices, Kubernetes, Celery or deep learning.
+
+Layout: `/frontend`, `/backend` (`app/api`, `app/services`, `app/models`, `app/codeforces`),
+`/scripts`, `/ml` (empty until Phase 3), `/visualizer` (empty until Phase 6), `/docs`.
+
+## Data source rules
+
+- Only the official API at https://codeforces.com/api/ (docs: https://codeforces.com/apiHelp).
+  No HTML scraping.
+- At most 1 request every 2 seconds, enforced in one shared client used by both the backend
+  and the scripts. It must hold when requests arrive concurrently. Do not run the collector
+  and the backend against the API at the same time unless they share this limit; document this.
+- Handle status "FAILED", "Call limit exceeded", timeouts and server errors with retries and
+  backoff. A handle that does not exist must not be retried.
+- Check the current API docs for field names before writing models. The docs pages block
+  automated clients (Cloudflare 403), so check real API responses instead and ask the user to
+  compare with the docs page.
+- Never commit collected data. Dumps and `.env` are in `.gitignore`.
+
+## Phase 0: setup
+
+Repo structure, docker-compose for PostgreSQL, `.env.example`, Alembic, FastAPI `/health` that
+checks the database, a React page that shows the result, README with exact run commands (the
+user uses VS Code; say where a command differs on Windows), this file.
+Done when: frontend shows a healthy backend and database.
+
+## Phase 1: data collection
+
+Methods: `user.ratedList` (activeOnly=true), `user.status`, `user.rating`, `problemset.problems`.
+
+Sampling: 500 users from each rating band: <1000, 1000-1199, 1200-1399, 1400-1599, 1600-1799,
+1800-1899, 1900-2099, 2100-2299, 2300-2599, 2600+. If a band has fewer, take all. Fixed random
+seed.
+
+Tables (improve if needed and tell the user why):
+
+- users: handle, rating, max_rating, band, fetch_status, fetched_at, last_error
+- problems: contest_id, index, name, rating, tags, solved_count
+- submissions: id (Codeforces id), user, problem, created_at, verdict, language,
+  participant_type, passed_test_count, time_ms, memory_bytes, rating_at_submission
+- rating_changes: user, contest_id, updated_at, old_rating, new_rating
+
+Rules:
+
+- rating_at_submission = new_rating of the latest rating change at or before the submission
+  time; NULL if none. Never use the user's current rating for this. This prevents data leakage
+  in training.
+- Exclude team submissions (author has a teamId or more than one member).
+- Handle problems with missing rating, contestId or tags, and submissions to problems not in
+  problemset.problems (gym etc.): decide, and document it.
+- Resumable: each user is saved in one transaction and marked done; rerunning skips done users
+  and causes no duplicates.
+- CLI flags: `--limit` for a small test run, `--retry-failed`. Show progress, failures and
+  estimated time remaining.
+- The full run happens on the USER'S machine. In a Claude session, test only with `--limit 5`.
+
+Done when: a test run fills all four tables, rerunning changes nothing, and killing it midway
+then restarting works.
+
+Agreed with the user before Phase 1:
+
+- The sample is about 3,800 users, not 5,000, because the higher bands are small (measured
+  2026-12-28). That is about 7,650 requests, at least 4.3 hours.
+- Rate limiter: one PostgreSQL row holds the next allowed request time. Lock the row, reserve a
+  slot, **commit to release the lock, and only then sleep**. All processes using the same
+  database share the limit.
+- Save the chosen handles once, so a restart uses the same sample.
+- `users.source` (`sampled` / `on_demand`) keeps looked-up users out of training.
+- `problems.in_problemset` marks problems missing from problemset.problems.
+- `problems.canonical_problem_id` links Div1/Div2 twins (same name, adjacent contest ids).
+  **Log every matched pair** so the user can spot-check them.
+- Missing rating stays NULL, missing tags become an empty list, unlisted problems are kept but
+  flagged, submissions without a contestId are skipped and counted.
+- Known caveat: Codeforces displays artificially low ratings during a new account's first
+  contests, so rating_at_submission understates skill there. Consider this in Phase 4.
+
+## Phase 2: profile page
+
+Backend:
+
+- GET `/users/{handle}/summary`, `/topics`, `/rating-history`.
+- If the handle is not stored or is older than 24 hours, fetch it from the API, store it, then
+  answer. Flag such users so they are not mixed into the sampled training set.
+- Clear errors for unknown handle, API unavailable and user with no submissions.
+
+Topic strength, per tag: unique problems attempted, unique solved, solve rate, average solved
+problem rating, average attempts before first accepted. Compilation errors do not count as
+attempts. Mark a tag "not enough data" under 5 attempted problems. Count canonical problems.
+
+Weak/strong formula (approved for the profile page, 0.10 is a starting cutoff):
+
+    expected = 1 / (1 + 10^((problem_rating - user_rating) / 400))
+    diff     = (1 if solved else 0) - expected
+    score    = sum over tag of (diff - user's average diff) / (n + 5)
+
+- n = rated problems attempted in the tag. user_rating = rating at the first attempt, or the
+  current rating if there was none.
+- Weak: score <= -0.10. Strong: score >= +0.10. Otherwise average.
+- **DISPLAY ONLY.** The current-rating fallback leaks future information, so neither it nor this
+  score may be used in Phase 4 training features. Say so in the code too.
+
+Frontend: handle search, summary cards, rating history line chart, topic chart and table,
+loading and error states. Clean and simple, usable on mobile.
+Done when: entering the user's handle shows numbers that match their Codeforces profile.
+
+## How to work
+
+- One phase at a time. After each: run tests, tell the user how to verify it, commit, and stop
+  until they say continue.
+- `.claude/settings.json` must keep attribution commit and pr as "" and sessionUrl false. Never
+  add Co-Authored-By, "Generated with" or session lines to commits or PRs.
+- Commit with the user's git name and email, never as Claude. Set them for this repo if missing;
+  ask the user if they are unknown.
+- Write tests for the rate limiter, rating_at_submission, team filtering, resume behaviour and
+  topic calculations, using saved sample responses, not live calls.
+- Keep `docs/DECISIONS.md`: for each choice, what, why, and why not the main alternative.
+- After each phase add `docs/phase-N.md`: how it works in simple words, with 5 likely interview
+  questions and answers.
+- If something here is wrong or cannot work, say so instead of working around it silently.
+
+Run and test commands are in `README.md`.
