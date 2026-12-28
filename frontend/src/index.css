@@ -150,11 +150,15 @@ dd {
   .scroll-hint {
     display: block;
   }
+
+  /* The table scrolls here, so headers need not wrap into tall columns. */
+  thead th {
+    white-space: nowrap;
+  }
 }
 
 table {
   width: 100%;
-  min-width: 46rem;
   border-collapse: collapse;
   font-size: 0.9rem;
 }
