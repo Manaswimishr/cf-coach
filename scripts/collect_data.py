@@ -8,7 +8,6 @@ Stop it with Ctrl+C at any time. Run the same command again to continue.
 """
 
 import argparse
-import csv
 import logging
 import sys
 from pathlib import Path
@@ -24,10 +23,9 @@ from app.codeforces.rate_limiter import RateLimiter  # noqa: E402
 from app.db import get_engine  # noqa: E402
 from app.models import User  # noqa: E402
 from app.services.collector import collect, prepare, users_to_collect  # noqa: E402
-from app.services.problems import link_twins  # noqa: E402
+from link_twins import update_twins  # noqa: E402  (scripts/link_twins.py)
 
 logger = logging.getLogger("collect_data")
-TWINS_FILE = REPO_ROOT / "data" / "twin_pairs.csv"
 
 
 def positive_int(text: str) -> int:
@@ -35,32 +33,6 @@ def positive_int(text: str) -> int:
     if value < 1:
         raise argparse.ArgumentTypeError("must be 1 or more")
     return value
-
-
-def update_twins(engine) -> None:
-    """Link Div1/Div2 twins and write every pair to a file, to be checked by hand."""
-    with Session(engine) as session, session.begin():
-        rows = [
-            [
-                twin.name,
-                f"{twin.contest_id}{twin.index}",
-                twin.rating,
-                f"{original.contest_id}{original.index}",
-                original.rating,
-                f"https://codeforces.com/contest/{twin.contest_id}/problem/{twin.index}",
-                f"https://codeforces.com/contest/{original.contest_id}/problem/{original.index}",
-            ]
-            for twin, original in link_twins(session)
-        ]
-    TWINS_FILE.parent.mkdir(exist_ok=True)
-    # utf-8-sig makes Excel show non-English names correctly.
-    with open(TWINS_FILE, "w", newline="", encoding="utf-8-sig") as file:
-        writer = csv.writer(file)
-        writer.writerow(
-            ["name", "twin", "twin_rating", "original", "original_rating", "twin_url", "original_url"]
-        )
-        writer.writerows(rows)
-    logger.info("Linked %d twin problems. Check them in %s", len(rows), TWINS_FILE)
 
 
 def print_status(engine) -> None:

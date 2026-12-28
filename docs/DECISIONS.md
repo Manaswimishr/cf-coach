@@ -96,11 +96,23 @@ For each choice: what, why, and why not the main alternative.
   never stored would need another 4.5 hours.
 
 ### Twins: one unlisted + one listed problem, never two listed
-- **Why:** real data showed that "same name, adjacent contest" alone is wrong. 515B (rated 1300) and
-  516E (rated 3100) share a name but are different problems, and both are listed. Codeforces lists a
-  truly shared problem only once.
-- **Known gap:** some twins are more than one contest id apart (1586/1583) and are not linked yet.
-- **To check:** every pair is written to `data/twin_pairs.csv` with links.
+- **What:** the names must be equal, and one of two rules must hold.
+
+| Rule | Contest ids apart | Ratings | File |
+|---|---|---|---|
+| adjacent | 1 | must not disagree; may be missing | `data/twin_pairs.csv` |
+| wide | up to 40 | both known and equal | `data/twin_pairs_wide.csv` |
+
+- **Why two rules:** the wide rule was added after real data showed twins that are not adjacent, such
+  as 1586/1583 (3 apart) and 1262/1227 (35 apart). The further apart two contests are, the more likely
+  it is that an equal name is a coincidence, so the wide rule needs stronger proof: equal ratings.
+- **Why never two listed problems:** 515B (rated 1300) and 516E (rated 3100) share a name but are
+  different problems. Codeforces lists a truly shared problem only once.
+- **Why not guess when two originals match:** a wrong link silently merges two problems. A missing
+  link only counts one problem twice.
+- **Known gap:** wide twins without a rating are not linked, for example contest 1298, which reuses
+  old problems from much earlier contests.
+- **Applying it:** `python scripts/link_twins.py` uses only stored data and can be repeated.
 
 ### Tags as a PostgreSQL array
 - **Why:** tags are always read together with their problem, and `unnest(tags)` splits them for
@@ -115,3 +127,56 @@ For each choice: what, why, and why not the main alternative.
 - **Why:** FastAPI's test client already needs it, so it is one library instead of two. It has
   timeouts and a fake transport for tests.
 - **Why not `requests`:** faking responses would need yet another library.
+
+## Phase 2
+
+### Fetch during the request, with a lock per handle
+- **What:** a missing or older than 24 hours user is fetched while the visitor waits. A PostgreSQL
+  advisory lock on the handle makes simultaneous requests for one user fetch only once.
+- **Why:** it takes about 5 to 15 seconds and needs no extra parts.
+- **Why not a background job:** it needs a queue, a worker and status polling.
+- **Limit:** each waiting request holds a database connection. That is fine for a few visitors at
+  once, and must be looked at again in Phase 8.
+
+### Show an error when Codeforces is down, even if old data is stored
+- **Why:** simple and honest: the page never shows old numbers as if they were current.
+- **Why not show the old data:** friendlier, but it needs an "out of date" state in every part.
+
+### Looked-up users are `on_demand`; sampled users stay `sampled`
+- **Why:** training users must be a random sample. People who visit the app chose themselves. A
+  sampled user who is looked up was still chosen at random, so they stay.
+- **Renames:** submission ids never change, so they identify a person who has a new handle.
+
+### Refresh the problem list once a day
+- **What:** the new column `problems.updated_at` stores when the list was last loaded.
+- **Why:** new problems get their ratings days after a contest. Without a refresh, they would stay
+  unrated in our database and be missing from the topic scores.
+
+### Statistics are calculated in Python for each request, not in SQL or stored
+- **Why:** plain functions are easy to read and to test by hand. Even a user with 10,000 submissions
+  takes a fraction of a second.
+- **Why not SQL:** "wrong attempts before the first accepted" needs window functions, which are harder
+  to explain and test. **Why not store the results:** they could become outdated.
+
+### What counts as an attempt
+- Not counted: compilation errors, SKIPPED (a later submission replaced it) and submissions still
+  being judged. None of them says whether the solution was right.
+
+### The weak/strong score (display only)
+
+    expected = 1 / (1 + 10^((problem_rating - user_rating) / 400))
+    diff     = (1 if solved else 0) - expected
+    score    = sum over tag of (diff - user's average diff) / (n + 5)
+
+- **Why Elo:** Codeforces ratings are built on the same idea, so the difficulty is already on the same
+  scale as the user.
+- **Why subtract the user's average:** people retry until they solve, so almost every topic would look
+  strong.
+- **Why + 5:** with few problems, the score stays close to 0 instead of jumping to extremes.
+- **Why not the plain solve rate:** solving 90% of easy problems is not better than solving 60% of very
+  hard ones.
+- **Never for training:** if a user was unrated at the first attempt, the current rating is used. That
+  is information from the future.
+- **To check again:** on the first 8 users the 0.10 cutoff gave many strong and few weak topics. One
+  reason is that harder problems have more tags, and solving them gives a larger diff. Look at the
+  full sample before Phase 3 uses weak tags.

@@ -152,7 +152,7 @@ alembic upgrade head
 **Check 1:** the prompt starts with `(.venv)`. You need this in every new terminal that runs Python;
 if it is missing, run the `Activate.ps1` line again from `backend`.
 
-**Check 2:** the tests end with `48 passed`:
+**Check 2:** the tests end with `79 passed`:
 
 ```powershell
 pytest
@@ -180,9 +180,10 @@ npm install
 npm run dev
 ```
 
-**Check:** http://localhost:5173 shows "Backend: running" and "Database: connected".
+**Check:** http://localhost:5173 shows "Backend: running · Database: connected" at the bottom. Enter
+your Codeforces handle. After about 10 seconds you see your profile.
 
-There is nothing more to see on the website until Phase 2. Press Ctrl+C in both terminals.
+To stop, press Ctrl+C in both terminals.
 
 ---
 
@@ -229,8 +230,12 @@ docker compose exec db psql -U cfcoach -d cfcoach -c "SELECT count(*) FROM submi
 
 ### C5. Spot-check the twin problems
 
-Open `data\twin_pairs.csv` in Excel or VS Code. Open both links for a few rows. **Check:** both pages
-show the same problem.
+Open `data\twin_pairs.csv` (contests next to each other) and `data\twin_pairs_wide.csv` (contests up
+to 40 apart) in Excel or VS Code. Open both links for a few rows. **Check:** both pages show the same
+problem.
+
+Close the files in Excel before collecting again: Excel locks open files, and the collector then
+cannot replace them.
 
 ---
 
@@ -290,8 +295,7 @@ docker compose exec db pg_restore -U cfcoach -d cfcoach --clean --if-exists /tmp
 2. `docker compose up -d --wait`
 3. Activate Python: `backend\.venv\Scripts\Activate.ps1`
 
-After `git pull`, also run `pip install -r requirements-dev.txt` and `alembic upgrade head` in
-`backend`, and `npm install` in `frontend`.
+To get a new version, see "Updating to a new version" in the [README](../README.md).
 
 **Never run `docker compose down -v`.** The `-v` deletes the database and all collected data. To
 stop the database safely, use `docker compose stop`.
@@ -308,4 +312,5 @@ stop the database safely, use `docker compose stop`.
 | "relation ... does not exist" | run `alembic upgrade head` in `backend` |
 | "Field required ... postgres_user" | the `.env` file is missing; do step B2 |
 | "Stopped after several failures in a row" | Codeforces or your internet is down; wait, then use `--retry-failed` |
+| "PermissionError ... twin_pairs" | the file is open in Excel; close it and run `python scripts/link_twins.py` |
 | "Call limit exceeded" sometimes | normal, it retries by itself; if constant, check that no second copy is running |

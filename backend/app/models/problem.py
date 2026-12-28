@@ -1,4 +1,6 @@
-from sqlalchemy import ForeignKey, Index, String, Text, UniqueConstraint
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,6 +23,9 @@ class Problem(Base):
     # Set when this is the unlisted twin of a listed problem. NULL means "not a known twin".
     # To count each problem once, group by COALESCE(canonical_problem_id, id).
     canonical_problem_id: Mapped[int | None] = mapped_column(ForeignKey("problems.id"))
+
+    # When the official problem list last contained this problem. NULL for unlisted problems.
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         UniqueConstraint("contest_id", "index", name="uq_problems_contest_id_index"),

@@ -4,7 +4,8 @@ from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, insert, select, tuple_
+from sqlalchemy import BigInteger, cast, delete, func, insert, select, tuple_
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -53,6 +54,8 @@ def save_user_history(
     session.execute(delete(Submission).where(Submission.user_id == user.id))
     session.execute(delete(RatingChange).where(RatingChange.user_id == user.id))
 
+    remove_renamed_copies(session, user, [s.id for s in usable])
+
     problem_ids = find_or_create_problems(session, [s.problem for s in usable])
     timeline = RatingTimeline(rating_changes)
 
@@ -99,6 +102,30 @@ def save_user_history(
         team=len(submissions) - len(solo),
         no_contest=len(solo) - len(usable),
     )
+
+
+def remove_renamed_copies(session: Session, user: User, submission_ids: list[int]) -> None:
+    """Delete looked-up users who own the same submissions: the same person under a new handle.
+
+    Without this, saving would fail, because a submission id can be stored only once.
+    """
+    copies = list(
+        session.scalars(
+            select(Submission.user_id)
+            .join(User, User.id == Submission.user_id)
+            .where(
+                # One array instead of IN (...), which fails above 65,535 values.
+                Submission.id == func.any(cast(submission_ids, ARRAY(BigInteger))),
+                User.id != user.id,
+                User.source == "on_demand",
+            )
+            .distinct()
+        )
+    )
+    if copies:
+        session.execute(delete(Submission).where(Submission.user_id.in_(copies)))
+        session.execute(delete(RatingChange).where(RatingChange.user_id.in_(copies)))
+        session.execute(delete(User).where(User.id.in_(copies)))
 
 
 def find_or_create_problems(

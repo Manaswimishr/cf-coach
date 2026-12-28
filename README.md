@@ -3,7 +3,7 @@
 A Codeforces practice coach. Enter a handle to see your strong and weak topics, and (in later
 phases) get problem recommendations and a C++ code visualizer.
 
-**Status:** Phases 0 (setup) and 1 (data collection) are done. See [CLAUDE.md](CLAUDE.md) for the
+**Status:** Phases 0 (setup), 1 (data collection) and 2 (profile page) are done. See [CLAUDE.md](CLAUDE.md) for the
 full plan.
 
 **New computer with nothing installed?** Follow [docs/setup-guide.md](docs/setup-guide.md) instead
@@ -80,7 +80,8 @@ uvicorn app.main:app --reload
 npm run dev
 ```
 
-Open http://localhost:5173. It should say "Backend: running" and "Database: connected".
+Open http://localhost:5173 and enter a Codeforces handle. The first lookup of a user takes about 10
+seconds. The line at the bottom should say "Backend: running" and "Database: connected".
 API docs are at http://127.0.0.1:8000/docs.
 
 To stop: Ctrl+C in both terminals, then `docker compose stop` (your data is kept).
@@ -109,10 +110,28 @@ Try failed users again:
 python scripts/collect_data.py --retry-failed
 ```
 
+Link copies of the same problem again, using only stored data (no download, safe at any time):
+
+```bash
+python scripts/link_twins.py
+```
+
 These commands are the same on Windows. The collector and the backend share one request limit
 through the database, so both may run at the same time **only if they use the same database**.
 Never run a second copy of the project with its own database at the same time. That also applies to
 a second computer on the same internet connection.
+
+## Updating to a new version
+
+From the repo root, with the virtual environment activated. The same on Windows, and safe while the
+collector is running in another terminal:
+
+```bash
+git pull
+pip install -r backend/requirements-dev.txt
+alembic -c backend/alembic.ini upgrade head
+npm install --prefix frontend
+```
 
 ## Tests
 

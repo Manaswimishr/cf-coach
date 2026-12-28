@@ -7,8 +7,9 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 
 - [x] Phase 0: Setup
 - [x] Phase 1: Data collection (code done; the full run happens on the user's machine)
-- [ ] Phase 2: Profile page (start only when the user says continue)
-- [ ] Phases 3-8: not started. Do NOT build or stub their features early.
+- [x] Phase 2: Profile page
+- [ ] Phase 3: Baseline recommender (start only when the user says continue)
+- [ ] Phases 4-8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
 
@@ -114,11 +115,12 @@ Agreed with the user before Phase 1:
 - Save the chosen handles once, so a restart uses the same sample.
 - `users.source` (`sampled` / `on_demand`) keeps looked-up users out of training.
 - `problems.in_problemset` marks problems missing from problemset.problems.
-- `problems.canonical_problem_id` links Div1/Div2 twins: one unlisted and one listed problem, same
-  name, adjacent contest ids, ratings not in conflict. Two listed problems are never twins (515B
-  and 516E share a name but differ). Open question for the user: some real twins are up to 35
-  contest ids apart (1586/1583, 1230/1210) and are not linked yet.
-  **Log every matched pair** so the user can spot-check them.
+- `problems.canonical_problem_id` links twins: one unlisted and one listed problem with the same
+  name. Two listed problems are never twins (515B and 516E share a name but differ). Two rules:
+  adjacent (contest ids 1 apart, ratings not in conflict) and, if no adjacent match, wide (up to 40
+  apart, both ratings known and equal). If two originals match, link nothing.
+  **Log every matched pair**: `data/twin_pairs.csv` and `data/twin_pairs_wide.csv`.
+  `python scripts/link_twins.py` applies the rules to stored data without any download.
 - Missing rating stays NULL, missing tags become an empty list, unlisted problems are kept but
   flagged, submissions without a contestId are skipped and counted.
 - Known caveat: Codeforces displays artificially low ratings during a new account's first
@@ -148,6 +150,17 @@ Weak/strong formula (approved for the profile page, 0.10 is a starting cutoff):
 - Weak: score <= -0.10. Strong: score >= +0.10. Otherwise average.
 - **DISPLAY ONLY.** The current-rating fallback leaks future information, so neither it nor this
   score may be used in Phase 4 training features. Say so in the code too.
+
+Decided while building Phase 2:
+
+- SKIPPED and not yet judged submissions are not attempts either. A label also needs 5 *rated*
+  problems. Tags starting with `*` are not topics.
+- `problems.updated_at` drives a daily refresh of the problem list during profile lookups.
+- A renamed user is recognised by their submission ids.
+- Looking up a sampled user keeps them `sampled` but refreshes their data. Phase 3 must use one
+  fixed cutoff date for all users, so that this does not matter.
+- Observed on 8 users: 0.10 gives many "strong" labels and few "weak" ones. Check the cutoff again
+  on the full sample before Phase 3 uses weak tags.
 
 Frontend: handle search, summary cards, rating history line chart, topic chart and table,
 loading and error states. Clean and simple, usable on mobile.
