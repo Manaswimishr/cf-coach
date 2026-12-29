@@ -1,7 +1,7 @@
 """The revisit list: problems worth another try, with growing pauses (spaced repetition).
 
-Nothing is stored here. The schedule is worked out again each time from the submissions and from the
-clicks on "Done", which the browser remembers until Phase 5.5.
+Due dates are not stored. The schedule is worked out again each time from the submissions and from the
+saved clicks on "Done".
 """
 
 from collections import defaultdict
@@ -72,15 +72,10 @@ def due_date(events: Iterable[tuple[datetime, str]]) -> datetime | None:
     return last + PAUSES[reviews] if listed else None
 
 
-def problem_key(problem: Problem) -> str:
-    """How the browser remembers a problem. Our own ids could change with a new database."""
-    return f"{problem.contest_id}-{problem.index}"
-
-
 def find_revisits(
-    session: Session, user_id: int, done: dict[str, list[datetime]]
+    session: Session, user_id: int, done: dict[int, list[datetime]]
 ) -> list[RevisitItem]:
-    """All problems on the list, the most recently attempted first."""
+    """All problems on the list, the most recently attempted first. `done` has clicks by problem id."""
     attempts = defaultdict(list)
     for attempt in load_attempts(session, user_id):  # twins already count as the original
         if attempt.verdict not in NOT_AN_ATTEMPT:
@@ -94,7 +89,7 @@ def find_revisits(
     for problem in problems:
         tries = attempts[problem.id]
         events = [(a.created_at, SOLVED if a.verdict == "OK" else FAILED) for a in tries]
-        events += [(time, DONE) for time in done.get(problem_key(problem), [])]
+        events += [(time, DONE) for time in done.get(problem.id, [])]
         due_at = due_date(events)
         if due_at is None:
             continue

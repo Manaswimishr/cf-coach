@@ -5,14 +5,18 @@ and built with the real migrations. Your collected data is never touched.
 """
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, func, select, text
+from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.models import Account, HandleClaim, User
+from app.services.accounts import start_session
 
 BACKEND = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -47,7 +51,10 @@ def engine(test_engine):
     """The test database, emptied before each test."""
     with test_engine.begin() as connection:
         connection.execute(
-            text("TRUNCATE users, problems, submissions, rating_changes RESTART IDENTITY CASCADE")
+            text(
+                "TRUNCATE accounts, users, problems, submissions, rating_changes "
+                "RESTART IDENTITY CASCADE"
+            )
         )
         connection.execute(text("UPDATE api_rate_limit SET next_request_at = now()"))
     return test_engine
@@ -57,3 +64,20 @@ def engine(test_engine):
 def load_fixture():
     """Read a saved Codeforces API response."""
     return lambda name: json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+def sign_in(engine, api, handle=None):
+    """Sign the test browser in to a new account, which owns this stored handle if one is given."""
+    with Session(engine) as session, session.begin():
+        account = Account()
+        session.add(account)
+        session.flush()
+        if handle is not None:
+            user_id = session.scalars(
+                select(User.id).where(func.lower(User.handle) == handle.lower())
+            ).one()
+            claim = HandleClaim(account_id=account.id, user_id=user_id, active=True,
+                                verified_at=datetime.now(UTC))  # fmt: skip
+            session.add(claim)
+        api.cookies.set("cf_coach_session", start_session(session, account.id))
+        return account.id

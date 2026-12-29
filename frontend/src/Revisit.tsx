@@ -1,47 +1,45 @@
 import { useEffect, useState } from "react";
-import { fetchRevisits, type Revisits, type RevisitItem } from "./api";
+import {
+  fetchRevisits,
+  importReviews,
+  markDone,
+  putBack,
+  type Revisits,
+  type RevisitItem,
+  skipProblem,
+} from "./api";
 import { ProblemInfo } from "./ProblemInfo";
-import { loadReviews, type Reviews, saveReviews } from "./reviews";
+import { clearOldReviews, loadOldReviews } from "./reviews";
 
 const AT_ONCE = 10;
 
 export function Revisit({ handle }: { handle: string }) {
-  const [reviews, setReviews] = useState(() => loadReviews(handle));
   const [data, setData] = useState<Revisits | null>(null);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(AT_ONCE);
+  const [oldReviews, setOldReviews] = useState(() => loadOldReviews(handle));
 
-  // The backend works out the schedule again after every click.
+  /** Save a click, if there is one, and load the list again: the backend works out the schedule. */
+  async function update(save?: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await save?.();
+      setData(await fetchRevisits(handle));
+      setError("");
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
+    setBusy(false);
+  }
+
   useEffect(() => {
-    let current = true;
-    fetchRevisits(handle, reviews)
-      .then((answer) => {
-        if (!current) return;
-        setData(answer);
-        setError("");
-      })
-      .catch((problem: Error) => current && setError(problem.message));
-    return () => {
-      current = false;
-    };
-  }, [handle, reviews]);
+    void update();
+  }, [handle]);
 
-  function change(next: Reviews) {
-    saveReviews(handle, next);
-    setReviews(next);
-  }
-
-  function done(key: string) {
-    const clicks = [...(reviews.done[key] ?? []), new Date().toISOString()];
-    change({ ...reviews, done: { ...reviews.done, [key]: clicks } });
-  }
-
-  function skip(key: string) {
-    change({ ...reviews, skipped: [...reviews.skipped, key] });
-  }
-
-  function putBack(key: string) {
-    change({ ...reviews, skipped: reviews.skipped.filter((other) => other !== key) });
+  function forgetOldReviews() {
+    clearOldReviews(handle);
+    setOldReviews(null);
   }
 
   return (
@@ -51,6 +49,28 @@ export function Revisit({ handle }: { handle: string }) {
         Problems you did not solve, or solved after 3 or more failed attempts. Try them again after
         3, 7 and 21 days.
       </p>
+      {oldReviews && (
+        <div className="notice">
+          <p>This browser has "Done" and "Skip" clicks from before you signed in.</p>
+          <div className="actions">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                update(async () => {
+                  await importReviews(handle, oldReviews);
+                  forgetOldReviews();
+                })
+              }
+            >
+              Add to my account
+            </button>
+            <button type="button" className="link" onClick={forgetOldReviews}>
+              Delete them
+            </button>
+          </div>
+        </div>
+      )}
       {error !== "" && <p role="alert">{error}</p>}
       {error === "" && !data && <p className="muted">Checking your history…</p>}
       {data && (
@@ -61,10 +81,19 @@ export function Revisit({ handle }: { handle: string }) {
               <li key={item.problem.key}>
                 <ProblemInfo problem={item.problem}>{history(item)}</ProblemInfo>
                 <div className="actions">
-                  <button type="button" onClick={() => done(item.problem.key)}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => update(() => markDone(handle, item.problem.key))}
+                  >
                     Done
                   </button>
-                  <button type="button" className="link" onClick={() => skip(item.problem.key)}>
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={busy}
+                    onClick={() => update(() => skipProblem(handle, item.problem.key))}
+                  >
                     Skip
                   </button>
                 </div>
@@ -83,7 +112,12 @@ export function Revisit({ handle }: { handle: string }) {
                 {data.skipped.map(({ problem }) => (
                   <li key={problem.key}>
                     {problem.name}{" "}
-                    <button type="button" className="link" onClick={() => putBack(problem.key)}>
+                    <button
+                      type="button"
+                      className="link"
+                      disabled={busy}
+                      onClick={() => update(() => putBack(handle, problem.key))}
+                    >
                       Put back
                     </button>
                   </li>
@@ -92,8 +126,7 @@ export function Revisit({ handle }: { handle: string }) {
             </details>
           )}
           <p className="muted">
-            "Done" and "Skip" are remembered in this browser only. A new accepted submission counts
-            as "Done" by itself.
+            A new accepted submission counts as "Done" by itself.
           </p>
         </>
       )}

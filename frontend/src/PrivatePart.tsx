@@ -1,0 +1,107 @@
+import { useState } from "react";
+import { checkProof, type Me, startProof } from "./api";
+import { SignInLinks } from "./SignIn";
+
+type Props = { handle: string; me: Me; onChange: () => void };
+
+/** Shown in place of the private cards: how the owner of this handle can see them. */
+export function PrivatePart({ handle, me, onChange }: Props) {
+  return (
+    <section className="card">
+      <h2>Is {handle} your handle?</h2>
+      <p className="muted">
+        Recommendations, focus areas, strengths, the revisit list and daily activity are private.
+        Only the owner can see them.
+      </p>
+      {me.account === null ? (
+        <SignInLinks providers={me.providers} />
+      ) : (
+        <Verify handle={handle} account={me.account} onChange={onChange} />
+      )}
+    </section>
+  );
+}
+
+function Verify({
+  handle,
+  account,
+  onChange,
+}: {
+  handle: string;
+  account: NonNullable<Me["account"]>;
+  onChange: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const { proof } = account;
+  const running = proof !== null && proof.handle.toLowerCase() === handle.toLowerCase();
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+      onChange();
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <>
+      {!running && (
+        <>
+          <p>
+            To prove it, submit code that does not compile to a problem we choose. It does not
+            change your rating or your solved problems.
+          </p>
+          {account.handle && (
+            <p className="muted">
+              Your account is connected to {account.handle}. Verifying {handle} replaces it.
+            </p>
+          )}
+          <div className="actions">
+            <button type="button" disabled={busy} onClick={() => run(() => startProof(handle))}>
+              {busy ? "Choosing a problem…" : `Verify ${handle}`}
+            </button>
+          </div>
+        </>
+      )}
+      {running && (
+        <>
+          <ol className="steps">
+            <li>
+              Sign in to Codeforces as {proof.handle} and open{" "}
+              <a href={proof.problem.url} target="_blank" rel="noreferrer">
+                {proof.problem.key.replace("-", "")} {proof.problem.name}
+              </a>
+              .
+            </li>
+            <li>
+              Submit this text as a C++ solution: <code>cf coach</code>. The verdict must be
+              "Compilation error".
+            </li>
+            <li>
+              Come back and press Check before {new Date(proof.expires_at).toLocaleTimeString()}.
+            </li>
+          </ol>
+          <div className="actions">
+            <button type="button" disabled={busy} onClick={() => run(checkProof)}>
+              {busy ? "Asking Codeforces…" : "Check"}
+            </button>
+            <button
+              type="button"
+              className="link"
+              disabled={busy}
+              onClick={() => run(() => startProof(handle))}
+            >
+              Choose another problem
+            </button>
+          </div>
+        </>
+      )}
+      {error !== "" && <p role="alert">{error}</p>}
+    </>
+  );
+}

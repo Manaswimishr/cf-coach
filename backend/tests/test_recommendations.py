@@ -10,12 +10,13 @@ import ranking
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
+from conftest import sign_in
 from test_models import C1, C2, load, submission, world  # noqa: F401
 
 from app.api.profile import get_client
 from app.db import get_engine, get_session
 from app.main import app
-from app.models import Problem, Submission, User
+from app.models import Problem, SavedRecommendation, Submission, User
 from app.services import recommendations as rec
 from app.services.bulk import insert_rows
 from app.services.solve_features import solve_features
@@ -288,11 +289,14 @@ def api(built, monkeypatch):
     app.dependency_overrides = {
         get_engine: lambda: built, get_session: session_for_test, get_client: NoCodeforces,
     }  # fmt: skip
-    yield TestClient(app)
+    client = TestClient(app)
+    client.engine = built
+    yield client
     app.dependency_overrides = {}
 
 
 def test_recommendations_endpoint(api):
+    sign_in(api.engine, api, "user5")
     body = api.get("/users/user5/recommendations").json()
     assert body["data_until"] == "2026-11-02"
     first = body["for_you"]["problems"][0]
@@ -303,13 +307,15 @@ def test_recommendations_endpoint(api):
 
 def test_a_new_user_without_submissions_gets_a_starter_list(api):
     assert api.get("/users/newcomer/summary").json()["code"] == "no_submissions"
+    sign_in(api.engine, api, "newcomer")
     body = api.get("/users/newcomer/recommendations").json()
     assert len(body["for_you"]["problems"]) == 10
-    assert api.post("/users/newcomer/revisit", json={}).json()["due"] == []
+    assert api.get("/users/newcomer/revisit").json()["due"] == []
 
 
 def test_missing_files_give_a_clear_answer(api, monkeypatch, tmp_path):
     monkeypatch.setattr(rec, "DATA_FILE", tmp_path / "nothing.npz")
+    sign_in(api.engine, api, "user5")
     response = api.get("/users/user5/recommendations")
     assert response.status_code == 503
     assert response.json()["code"] == "recommendations_not_built"
@@ -320,6 +326,7 @@ def test_files_of_another_database_are_noticed(api, built):
     with Session(built) as session, session.begin():
         data = rec.load_recommender()[0]
         data.candidate_ids = data.candidate_ids + 100_000
+    sign_in(api.engine, api, "user5")
     assert api.get("/users/user5/recommendations").json()["code"] == "recommendations_not_built"
 
 
@@ -337,26 +344,69 @@ def test_revisit_endpoint(api, built):
             for i, (p, days, verdict) in enumerate(rows)
         ])  # fmt: skip
 
-    def ask(**reviews):
-        response = api.post("/users/learner/revisit", json=reviews)
+    def ask():
+        response = api.get("/users/learner/revisit")
         assert response.status_code == 200
         return response.json()
 
     def keys(items):
         return [item["problem"]["key"] for item in items]
 
+    sign_in(built, api, "learner")
     body = ask()
     assert keys(body["due"]) == ["2-A", "1-A"]  # the most recent attempt first
     assert (body["due_count"], body["later_count"]) == (2, 1)
     assert body["due"][0]["failed_attempts"] == 1 and not body["due"][0]["solved"]
 
-    body = ask(done={"2-A": [now.isoformat()]}, skipped=["1-A"])
+    assert api.post("/users/learner/revisit/2-A/done").status_code == 204
+    assert api.put("/users/learner/revisit/1-A/skip").status_code == 204
+    assert api.put("/users/learner/revisit/1-A/skip").status_code == 204  # twice is harmless
+    body = ask()
     assert body["due"] == []
     assert body["later_count"] == 2
     assert keys(body["skipped"]) == ["1-A"]
-    assert keys(ask()["due"]) == ["2-A", "1-A"]  # the server remembered nothing
+
+    assert api.delete("/users/learner/revisit/1-A/skip").status_code == 204
+    assert keys(ask()["due"]) == ["1-A"]
+    for key in ["9999-Z", "x-A", "99999999999-A", "A"]:
+        assert api.post(f"/users/learner/revisit/{key}/done").json()["code"] == "problem_not_found"
 
 
-def test_revisit_refuses_times_without_a_zone(api):
-    body = {"done": {"1-A": ["2026-01-01T00:00:00"]}}
-    assert api.post("/users/user5/revisit", json=body).status_code == 422
+def test_import_of_the_clicks_that_a_browser_remembered(api, built):
+    now = datetime.now(UTC)
+    user_id = add_user(built, "learner", 1100, [])
+    with Session(built) as session, session.begin():
+        insert_rows(session, insert(Submission), [
+            submission(97_000 + p, user_id, p, now - timedelta(days=20), "WRONG_ANSWER")
+            for p in (1, 2, 3)
+        ])  # fmt: skip
+    sign_in(built, api, "learner")
+    clicks = {
+        "done": {"1-A": [now.isoformat()], "3-A": ["2099-01-01T00:00:00Z"], "9999-Z": []},
+        "skipped": ["2-A", "nonsense"],
+    }
+    for _ in range(2):  # importing twice changes nothing
+        assert api.post("/users/learner/revisit/import", json=clicks).status_code == 204
+        body = api.get("/users/learner/revisit").json()
+        assert [item["problem"]["key"] for item in body["due"]] == ["3-A"]  # not in the future
+        assert (body["later_count"], len(body["skipped"])) == (1, 1)
+    no_zone = {"done": {"1-A": ["2026-01-01T00:00:00"]}}
+    assert api.post("/users/learner/revisit/import", json=no_zone).status_code == 422
+
+
+def test_the_first_lists_of_each_day_are_saved(api, built):
+    sign_in(built, api, "user5")
+    path = "/users/user5/recommendations"
+    first = api.get(path).json()
+    assert api.get(f"{path}/earlier").json() == []  # today is not earlier
+    with Session(built) as session, session.begin():
+        session.get_one(User, 5).rating = 1500  # other lists later on the same day
+    assert api.get(path).json() != first
+    with Session(built) as session, session.begin():
+        session.execute(
+            update(SavedRecommendation).values(shown_on=SavedRecommendation.shown_on - 1)
+        )
+    earlier = api.get(f"{path}/earlier").json()
+    for tab in ("for_you", "focus_areas", "stretch"):
+        shown = [item["problem"] for item in first[tab]["problems"]]
+        assert [item["problem"] for item in earlier if item["tab"] == tab] == shown

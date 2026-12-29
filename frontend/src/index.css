@@ -208,11 +208,65 @@ dd {
   font-weight: 600;
 }
 
-/* Recommended problems and revisit list */
-.starter {
+/* Account */
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.account a {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.notice {
+  margin: 0.5rem 0;
+  padding: 0.625rem 0.875rem;
+  background: #e3effc;
+  border-radius: 8px;
+}
+
+.below-error {
   margin-top: 1rem;
 }
 
+a.button {
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: white;
+  text-decoration: none;
+  background: #1b64be;
+  border-radius: 6px;
+}
+
+.steps {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.steps code {
+  white-space: nowrap;
+  padding: 0.125rem 0.375rem;
+  background: var(--page);
+  border-radius: 4px;
+}
+
+.earlier {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.earlier h3 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* Recommended problems and revisit list */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -269,6 +323,7 @@ dd {
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.375rem;
 }

@@ -1,12 +1,16 @@
-import type { Summary } from "./api";
+import type { Details, Summary } from "./api";
 
-export function SummaryCards({ summary }: { summary: Summary }) {
+export function SummaryCards({ summary, details }: { summary: Summary; details: Details | null }) {
   const numbers: [string, number | null][] = [
     ["Problems solved", summary.solved],
-    ["Solved in 30 days", summary.solved_last_30_days],
-    ["Average solved rating", summary.average_solved_rating],
     ["Rated contests", summary.contests],
   ];
+  if (details) {
+    numbers.push(
+      ["Solved in 30 days", details.solved_last_30_days],
+      ["Average solved rating", details.average_solved_rating],
+    );
+  }
   return (
     <section className="card full summary">
       <div>
@@ -29,8 +33,8 @@ export function SummaryCards({ summary }: { summary: Summary }) {
         ))}
       </dl>
       <p className="muted updated">
-        {summary.submissions} submissions on {summary.attempted} problems. Team submissions are not
-        included. Updated {new Date(summary.fetched_at).toLocaleString()}.
+        {details && `${details.submissions} submissions on ${details.attempted} problems. `}
+        Team submissions are not included. Updated {new Date(summary.fetched_at).toLocaleString()}.
       </p>
     </section>
   );

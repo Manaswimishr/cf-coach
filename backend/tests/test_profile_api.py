@@ -8,6 +8,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.access import require_owner
 from app.api.profile import get_client
 from app.codeforces.client import CodeforcesUnavailable, HandleNotFound
 from app.codeforces.schemas import ApiProblemset, ApiRatingChange, ApiSubmission
@@ -60,6 +61,8 @@ def api(engine, codeforces):
         get_engine: lambda: engine,
         get_session: session_for_test,
         get_client: lambda: codeforces,
+        # These tests check numbers. test_access.py checks who may see them.
+        require_owner: lambda: None,
     }
     yield TestClient(app)
     app.dependency_overrides = {}
@@ -80,8 +83,10 @@ def test_new_user_is_fetched_stored_and_flagged(api, engine, codeforces):
     assert (body["rating"], body["max_rating"], body["contests"]) == (3408, 3408, 5)
     # 7 solo submissions on 7 problems. The compilation error is not an attempt, and
     # one wrong answer and one runtime error are not solved.
-    assert (body["submissions"], body["attempted"], body["solved"]) == (7, 6, 4)
-    assert body["average_solved_rating"] == 2267  # 2400, 2000 and 2400; one is unrated
+    assert body["solved"] == 4
+    details = api.get("/users/tourist/details").json()
+    assert (details["submissions"], details["attempted"]) == (7, 6)
+    assert details["average_solved_rating"] == 2267  # 2400, 2000 and 2400; one is unrated
     with Session(engine) as session:
         assert session.scalar(select(User.source)) == "on_demand"
 
@@ -188,7 +193,7 @@ def test_breakdown_agrees_with_the_summary(api):
     ]
     assert body["solved_unrated"] == 1
     assert summary["solved"] == 4
-    verdicts = {v["verdict"]: v["submissions"] for v in body["verdicts"]}
+    verdicts = {v["verdict"]: v["submissions"] for v in api.get("/users/tourist/details").json()["verdicts"]}
     assert verdicts == {"OK": 4, "WRONG_ANSWER": 1, "RUNTIME_ERROR": 1, "COMPILATION_ERROR": 1}
 
 
@@ -201,10 +206,11 @@ def test_a_problem_solved_in_both_twin_contests_counts_once(api, codeforces):
     codeforces.submissions.append(original)
     body = api.get("/users/tourist/breakdown").json()
     assert {"rating": 2400, "solved": 2} in body["solved_by_rating"]  # still 2
-    assert body["verdicts"][0] == {"verdict": "OK", "submissions": 5}  # but one more submission
+    details = api.get("/users/tourist/details").json()
+    assert details["verdicts"][0] == {"verdict": "OK", "submissions": 5}  # one more submission
 
 
-PATHS = ["summary", "topics", "rating-history", "activity", "breakdown"]
+PATHS = ["summary", "details", "topics", "rating-history", "activity", "breakdown"]
 
 
 @pytest.mark.parametrize("path", PATHS)

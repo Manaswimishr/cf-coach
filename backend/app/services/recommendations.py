@@ -118,11 +118,10 @@ def recommend_for(
     session: Session, data: RecommenderData, model: xgboost.Booster, user: User, now: datetime
 ) -> Recommendations:
     history = load_history(session, now, [user.id])
+    if not np.isin(data.candidate_ids, history.problem_ids).all():
+        raise RecommendationsNotBuilt("The files belong to another database.")
     # Ratings and tags come from the database, because they are refreshed every day.
     candidate = np.searchsorted(history.problem_ids, data.candidate_ids)
-    candidate = np.minimum(candidate, len(history.problem_ids) - 1)
-    if not np.array_equal(history.problem_ids[candidate], data.candidate_ids):
-        raise RecommendationsNotBuilt("The files belong to another database.")
     problem_rating = history.problem_rating[candidate]
     has_tag = history.has_tag[candidate]
     # Twins already count as the original problem here.

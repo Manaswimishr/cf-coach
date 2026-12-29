@@ -7,7 +7,7 @@ On macOS or Linux, install the same programs and use the macOS/Linux commands in
 You need about 10 GB of free disk space and 8 GB of memory.
 
 This guide *collects* the data. After Part D, `python ml/build_recommender.py` prepares the
-recommendations from it (one to three minutes).
+recommendations from it (one to three minutes). To see them, sign in: [oauth-setup.md](oauth-setup.md).
 
 ---
 
@@ -153,7 +153,7 @@ alembic upgrade head
 **Check 1:** the prompt starts with `(.venv)`. You need this in every new terminal that runs Python;
 if it is missing, run the `Activate.ps1` line again from `backend`.
 
-**Check 2:** the tests end with `184 passed`:
+**Check 2:** the tests end with `231 passed`:
 
 ```powershell
 pytest

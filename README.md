@@ -3,8 +3,8 @@
 A Codeforces practice coach. Enter a handle to see your focus areas and strengths, and get problem
 recommendations. A C++ code visualizer follows in a later phase.
 
-**Status:** Phases 0 to 5 are done: setup, data collection, profile page, dashboard, models and
-recommendations in the app. See [CLAUDE.md](CLAUDE.md) for the full plan.
+**Status:** Phases 0 to 5.5 are done: setup, data collection, profile page, dashboard, models,
+recommendations and user accounts. See [CLAUDE.md](CLAUDE.md) for the full plan.
 
 **New computer with nothing installed?** Follow [docs/setup-guide.md](docs/setup-guide.md) instead
 of this page. It goes step by step, with a check after each step.
@@ -120,6 +120,12 @@ These commands are the same on Windows. The collector and the backend share one 
 through the database, so both may run at the same time **only if they use the same database**.
 Never run a second copy of the project with its own database at the same time. That also applies to
 a second computer on the same internet connection.
+
+## Sign-in with Google and GitHub
+
+Recommendations, focus areas and activity are visible only to the verified owner of a handle. To sign in,
+you need your own keys in `.env`: follow [docs/oauth-setup.md](docs/oauth-setup.md). Without them, the public
+part of the app still works.
 
 ## Preparing the recommendations
 

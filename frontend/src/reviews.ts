@@ -1,4 +1,5 @@
-/** Clicks on "Done" and "Skip", kept in this browser until accounts exist (Phase 5.5). */
+/** Clicks on "Done" and "Skip" that this browser remembered before accounts existed (Phase 5).
+ *  They are only read here, to move them into the account. */
 export type Reviews = {
   done: Record<string, string[]>; // problem key -> times of the clicks
   skipped: string[]; // problem keys
@@ -6,19 +7,21 @@ export type Reviews = {
 
 const storageKey = (handle: string) => `cf-coach.reviews.${handle.toLowerCase()}`;
 
-export function loadReviews(handle: string): Reviews {
+/** null when there is nothing to move. */
+export function loadOldReviews(handle: string): Reviews | null {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey(handle)) ?? "{}");
-    return { done: saved.done ?? {}, skipped: saved.skipped ?? [] };
+    const reviews = { done: saved.done ?? {}, skipped: saved.skipped ?? [] };
+    return Object.keys(reviews.done).length + reviews.skipped.length > 0 ? reviews : null;
   } catch {
-    return { done: {}, skipped: [] }; // storage is blocked or the text is damaged
+    return null; // storage is blocked or the text is damaged
   }
 }
 
-export function saveReviews(handle: string, reviews: Reviews) {
+export function clearOldReviews(handle: string) {
   try {
-    localStorage.setItem(storageKey(handle), JSON.stringify(reviews));
+    localStorage.removeItem(storageKey(handle));
   } catch {
-    // Without storage, the clicks count until the page is closed.
+    // Then there was nothing to remove either.
   }
 }

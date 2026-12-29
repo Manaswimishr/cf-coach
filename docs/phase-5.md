@@ -1,6 +1,7 @@
 # Phase 5: recommendations in the app
 
-**Status:** done.
+**Status:** done. Since [Phase 5.5](phase-5.5.md), only the verified owner sees this part, and clicks are saved in
+the account instead of the browser.
 
 ## In one paragraph
 
@@ -81,9 +82,8 @@ days after the last attempt. Each review moves it on: 7 days, then 21 days, then
 submission it is not due any more, so an extra click does nothing. After a click, an accepted
 submission within a day belongs to the same review.
 
-The browser remembers the clicks (localStorage, one entry per handle) and sends them with each request.
-The backend replays submissions and clicks in time order and stores nothing. In Phase 5.5 the same
-clicks can be saved for an account, and the schedule code stays the same.
+The clicks are saved in the account. The backend replays submissions and clicks in time order, and never
+stores a due date.
 
 Known limit: team submissions are not stored, so a problem solved in a team can still appear.
 
@@ -104,7 +104,7 @@ every 2 seconds.
 
 ## Privacy
 
-Both endpoints are public for now. Phase 5.5 must limit them to the verified owner of the handle.
+Only the verified owner of the handle can use both endpoints (Phase 5.5).
 
 ## Interview questions
 

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.codeforces.schemas import ApiProblem, ApiRatingChange, ApiSubmission
 from app.models import Problem, RatingChange, Submission, User
 from app.services.bulk import insert_rows
+from app.services.ownership import move_claims
 
 
 @dataclass
@@ -124,6 +125,7 @@ def remove_renamed_copies(session: Session, user: User, submission_ids: list[int
         )
     )
     if copies:
+        move_claims(session, copies, user.id)
         session.execute(delete(Submission).where(Submission.user_id.in_(copies)))
         session.execute(delete(RatingChange).where(RatingChange.user_id.in_(copies)))
         session.execute(delete(User).where(User.id.in_(copies)))

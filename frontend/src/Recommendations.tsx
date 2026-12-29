@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchRecommendations, type Recommendations as Data } from "./api";
+import { EarlierRecommendations } from "./EarlierRecommendations";
 import { ProblemInfo } from "./ProblemInfo";
 
 const TABS = [
@@ -40,6 +41,11 @@ export function Recommendations({ handle }: { handle: string }) {
       {data && list && (
         <>
           <p className="muted">{open === "for_you" && data.note ? data.note : tab.about}</p>
+          {list.problems.some((item) => item.solve_chance) && (
+            <p className="muted">
+              Solve chances assume that you submit to the problem, and are probably too optimistic.
+            </p>
+          )}
           {list.message && <p className="empty">{list.message}</p>}
           <ol className="problems">
             {list.problems.map(({ problem, reason, solve_chance }) => (
@@ -47,10 +53,10 @@ export function Recommendations({ handle }: { handle: string }) {
                 <ProblemInfo problem={problem}>
                   {reason}
                   {solve_chance && (
-                    <span title="If you try it, will you solve it within a week?">
+                    <>
                       {" "}
                       Solve chance: <strong>{solve_chance}</strong>.
-                    </span>
+                    </>
                   )}
                 </ProblemInfo>
               </li>
@@ -59,6 +65,7 @@ export function Recommendations({ handle }: { handle: string }) {
           <p className="muted">
             Based on what other users did until {new Date(data.data_until).toLocaleDateString()}.
           </p>
+          <EarlierRecommendations handle={handle} />
         </>
       )}
     </section>

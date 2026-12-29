@@ -10,12 +10,16 @@ export type Summary = {
   rating: number | null;
   max_rating: number | null;
   contests: number;
+  solved: number;
+  fetched_at: string;
+};
+
+export type Details = {
   submissions: number;
   attempted: number;
-  solved: number;
   solved_last_30_days: number;
   average_solved_rating: number | null;
-  fetched_at: string;
+  verdicts: { verdict: string | null; submissions: number }[]; // most frequent first
 };
 
 export type TopicLabel = "focus" | "strength" | "other" | "not_enough_data";
@@ -50,16 +54,29 @@ export type Activity = {
 export type Breakdown = {
   solved_by_rating: { rating: number; solved: number }[];
   solved_unrated: number;
-  verdicts: { verdict: string | null; submissions: number }[];
 };
+
+/** What only the verified owner of the handle can load. */
+export type PrivateProfile = { details: Details; topics: Topic[]; activity: Activity };
 
 export type Profile = {
   summary: Summary;
-  topics: Topic[];
   ratingHistory: RatingPoint[];
-  activity: Activity;
   breakdown: Breakdown;
+  own: PrivateProfile | null; // null: the visitor is not the owner
 };
+
+export type Provider = "google" | "github";
+
+export type Proof = { handle: string; problem: Problem; expires_at: string };
+
+export type Account = {
+  identities: { provider: Provider; name: string }[];
+  handle: string | null; // the verified one
+  proof: Proof | null; // a running ownership test
+};
+
+export type Me = { account: Account | null; providers: Provider[] };
 
 export type Problem = {
   key: string;
@@ -81,6 +98,8 @@ export type Recommendations = {
   focus_areas: RecommendationList;
   stretch: RecommendationList;
 };
+
+export type EarlierRecommendation = { shown_on: string; tab: string; problem: Problem };
 
 export type RevisitItem = {
   problem: Problem;
@@ -118,39 +137,98 @@ export async function fetchHealth(): Promise<Health> {
   throw new Error(`Backend did not answer (HTTP ${response.status})`);
 }
 
-export async function fetchProfile(handle: string): Promise<Profile> {
-  const base = `/api/users/${encodeURIComponent(handle)}`;
+const userUrl = (handle: string) => `/api/users/${encodeURIComponent(handle)}`;
+const timezone = () => encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+/** The backend decides who the owner is. `isOwner` only avoids requests that it would refuse. */
+export async function fetchProfile(handle: string, isOwner: boolean): Promise<Profile> {
+  const base = userUrl(handle);
   // The first request makes the backend fetch a new user from Codeforces, which takes a few
   // seconds. After that, the others are answered from the database.
   const summary = await getJson<Summary>(`${base}/summary`);
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const [topics, ratingHistory, activity, breakdown] = await Promise.all([
-    getJson<Topic[]>(`${base}/topics`),
+  const [ratingHistory, breakdown, own] = await Promise.all([
     getJson<RatingPoint[]>(`${base}/rating-history`),
-    getJson<Activity>(`${base}/activity?timezone=${encodeURIComponent(timezone)}`),
     getJson<Breakdown>(`${base}/breakdown`),
+    isOwner ? fetchPrivateProfile(base) : null,
   ]);
-  return { summary, topics, ratingHistory, activity, breakdown };
+  return { summary, ratingHistory, breakdown, own };
+}
+
+async function fetchPrivateProfile(base: string): Promise<PrivateProfile> {
+  const [details, topics, activity] = await Promise.all([
+    getJson<Details>(`${base}/details`),
+    getJson<Topic[]>(`${base}/topics`),
+    getJson<Activity>(`${base}/activity?timezone=${timezone()}`),
+  ]);
+  return { details, topics, activity };
 }
 
 export function fetchRecommendations(handle: string): Promise<Recommendations> {
-  return getJson(`/api/users/${encodeURIComponent(handle)}/recommendations`);
+  return getJson(`${userUrl(handle)}/recommendations?timezone=${timezone()}`);
 }
 
-/** The backend works out the schedule from the submissions and these clicks. It stores nothing. */
-export function fetchRevisits(handle: string, reviews: Reviews): Promise<Revisits> {
-  return getJson(`/api/users/${encodeURIComponent(handle)}/revisit`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(reviews),
+export function fetchEarlier(handle: string): Promise<EarlierRecommendation[]> {
+  return getJson(`${userUrl(handle)}/recommendations/earlier?timezone=${timezone()}`);
+}
+
+export function fetchRevisits(handle: string): Promise<Revisits> {
+  return getJson(`${userUrl(handle)}/revisit`);
+}
+
+export function markDone(handle: string, key: string): Promise<void> {
+  return send("POST", `${userUrl(handle)}/revisit/${encodeURIComponent(key)}/done`);
+}
+
+export function skipProblem(handle: string, key: string): Promise<void> {
+  return send("PUT", `${userUrl(handle)}/revisit/${encodeURIComponent(key)}/skip`);
+}
+
+export function putBack(handle: string, key: string): Promise<void> {
+  return send("DELETE", `${userUrl(handle)}/revisit/${encodeURIComponent(key)}/skip`);
+}
+
+export function importReviews(handle: string, reviews: Reviews): Promise<void> {
+  return send("POST", `${userUrl(handle)}/revisit/import`, reviews);
+}
+
+export function fetchMe(): Promise<Me> {
+  return getJson("/api/me");
+}
+
+export async function startProof(handle: string): Promise<void> {
+  await send("POST", "/api/me/proof", { handle });
+}
+
+export function checkProof(): Promise<void> {
+  return send("POST", "/api/me/proof/check");
+}
+
+export function logOut(): Promise<void> {
+  return send("POST", "/api/auth/logout");
+}
+
+export function deleteAccount(): Promise<void> {
+  return send("DELETE", "/api/me");
+}
+
+/** The browser sends the sign-in cookie by itself. JavaScript cannot read it. */
+async function send(method: string, url: string, body?: unknown): Promise<void> {
+  await request(url, {
+    method,
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
 
+async function getJson<T>(url: string): Promise<T> {
+  return (await request(url)).json();
+}
+
 /** Throws an ApiError whose message can be shown to the visitor. */
-async function getJson<T>(url: string, options?: RequestInit): Promise<T> {
+async function request(url: string, options?: RequestInit): Promise<Response> {
   const response = await fetch(url, options).catch(() => null);
   if (response?.ok) {
-    return response.json();
+    return response;
   }
   // Our backend explains its errors as {code, message}. Anything else means it is not running
   // or it crashed.

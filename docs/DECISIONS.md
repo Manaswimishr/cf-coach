@@ -424,3 +424,45 @@ For each choice: what, why, and why not the main alternative.
   last attempt or review. Otherwise solving a problem right after failing would count as a review.
 - **"Done" counts only while the problem is due.** So one solve can never count twice.
 - **Why POST for reading:** the browser sends its clicks, which can be too long for a URL.
+
+## Phase 5.5: accounts and private data
+
+### OAuth written with our HTTP client, no new package
+- **Why:** it is two requests and one redirect, and every step can be explained. A library would hide them.
+- **Why not our own passwords:** storing passwords safely, with resets, is a project of its own.
+- **PKCE as well as a client secret:** recommended for all OAuth apps today, and it costs three lines.
+- **Smallest permissions:** Google `openid profile`, GitHub none. No email. The access token is not stored.
+
+### Session token in a cookie, only its hash in the database
+- **Why a cookie:** `HttpOnly` means that JavaScript cannot read it, so a script injected into the page cannot
+  steal it. localStorage has no such protection.
+- **Why SHA-256 and not a slow password hash:** the token has 256 random bits and cannot be guessed.
+- **CSRF:** the cookie is `SameSite=Lax`, and changes with a foreign `Origin` header are refused.
+
+### Proof by compilation error
+- **Why:** it uses only the official API and changes neither rating nor solved problems.
+- **Why not a code in the profile name:** stronger, but people must change their public profile.
+- **Ids instead of times:** only submissions with a higher id than at the start count. The clocks of this
+  computer and of Codeforces are never compared.
+
+### One owner per handle, the newest proof wins
+- **How:** `handle_claims` has an `active` column and two partial unique indexes, so the database refuses a
+  second active owner even if our code had a mistake.
+- **Why old claims stay:** with a Google and a separate GitHub account, one person could move the handle by
+  accident. The history is hidden, not lost.
+
+### Ownership check on the router, tested for all endpoints
+- **Why:** a check inside each function can be forgotten. Here, forgetting makes a test fail.
+- **Split endpoints:** `/summary` and `/breakdown` keep only public numbers. The rest moved to `/details`.
+
+### Saved history belongs to the claim, not to the handle
+- **Why:** a new owner then cannot see it, without any extra code.
+
+### Recommendations are saved by a GET request
+- **What:** the first visit of a day stores the lists that it shows.
+- **Why not a POST:** the visitor does not decide to save anything, and repeating the request changes nothing.
+
+### Visible line about the solve chance
+- **What:** "Solve chances assume that you submit to the problem, and are probably too optimistic."
+- **Why:** 96% of tries in the training data were solved, because people who read a problem and give up leave
+  no submission. Hover text does not exist on phones. The thresholds did not change.

@@ -1,11 +1,14 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { AccountBar } from "./AccountBar";
 import { ActivityCard } from "./ActivityCard";
-import { ApiError, fetchProfile, type Profile } from "./api";
+import { ApiError, fetchMe, fetchProfile, type Me, type Profile } from "./api";
 import { DifficultyChart } from "./DifficultyChart";
+import { PrivatePart } from "./PrivatePart";
 import { RatingChart } from "./RatingChart";
 import { Recommendations } from "./Recommendations";
 import { clearHandle, loadHandle, saveHandle } from "./rememberedHandle";
 import { Revisit } from "./Revisit";
+import { SignInLinks, takeSignInResult } from "./SignIn";
 import { SummaryCards } from "./SummaryCards";
 import { SystemStatus } from "./SystemStatus";
 import { Topics } from "./Topics";
@@ -15,9 +18,12 @@ type State =
   | { kind: "start" }
   | { kind: "loading"; handle: string }
   | { kind: "loaded"; profile: Profile }
-  | { kind: "error"; message: string; beginner: string | null };
+  // `unverified`: a handle that exists but has no submissions. Its owner can still verify it.
+  | { kind: "error"; message: string; unverified: string | null };
 
 export default function App() {
+  const [me, setMe] = useState<Me | null>(null); // null: not known yet
+  const [signInResult, setSignInResult] = useState("");
   const [remembered, setRemembered] = useState(loadHandle);
   const [input, setInput] = useState(remembered);
   const [state, setState] = useState<State>({ kind: "start" });
@@ -28,7 +34,12 @@ export default function App() {
     const request = ++latestRequest.current;
     setState({ kind: "loading", handle });
     try {
-      const profile = await fetchProfile(handle);
+      // Ask every time who is signed in: the session may have ended since the last search.
+      const visitor = await fetchMe();
+      if (request !== latestRequest.current) return;
+      setMe(visitor);
+      const isOwner = visitor.account?.handle?.toLowerCase() === handle.toLowerCase();
+      const profile = await fetchProfile(handle, isOwner);
       if (request !== latestRequest.current) return;
       setState({ kind: "loaded", profile });
       // Remember only handles that exist, in their official spelling.
@@ -36,17 +47,41 @@ export default function App() {
       setRemembered(profile.summary.handle);
     } catch (error) {
       if (request !== latestRequest.current) return;
-      // Someone without submissions has no dashboard, but still gets problems to start with.
-      const isBeginner = error instanceof ApiError && error.code === "no_submissions";
-      const beginner = isBeginner ? handle : null;
-      setState({ kind: "error", message: (error as Error).message, beginner });
+      const isEmpty = error instanceof ApiError && error.code === "no_submissions";
+      const unverified = isEmpty ? handle : null;
+      setState({ kind: "error", message: (error as Error).message, unverified });
     }
   }
 
-  // Once, when the page opens: show the remembered user.
+  // Once, when the page opens: show the remembered user, or the visitor's own handle.
   useEffect(() => {
-    if (remembered !== "") void show(remembered);
+    // React runs this twice during development, and the second time finds nothing.
+    const result = takeSignInResult();
+    if (result !== "") setSignInResult(result);
+    if (remembered !== "") {
+      void show(remembered);
+      return;
+    }
+    fetchMe()
+      .then((visitor) => {
+        setMe(visitor);
+        // Not if the visitor has already searched for somebody.
+        const own = visitor.account?.handle;
+        if (own && latestRequest.current === 0) {
+          setInput(own);
+          void show(own);
+        }
+      })
+      .catch(() => {}); // the line at the bottom says that the backend is not running
   }, []);
+
+  /** After signing out, verifying or deleting: load the same page again with the new rights. */
+  function reload() {
+    setSignInResult("");
+    if (state.kind === "loaded") void show(state.profile.summary.handle);
+    else if (state.kind === "error" && state.unverified) void show(state.unverified);
+    else fetchMe().then(setMe, () => setMe(null));
+  }
 
   function search(event: FormEvent) {
     event.preventDefault(); // the browser would reload the page
@@ -83,6 +118,12 @@ export default function App() {
       </header>
 
       <main>
+        {me && <AccountBar me={me} onChange={reload} />}
+        {signInResult !== "" && (
+          <p className="notice" role="status">
+            {signInResult}
+          </p>
+        )}
         {remembered !== "" && (
           <p className="remembered">
             This browser remembers <strong>{remembered}</strong>.{" "}
@@ -96,9 +137,10 @@ export default function App() {
             <div className="message">
               <h2>See where your practice stands</h2>
               <p>
-                Enter a Codeforces handle to see your focus areas and strengths, daily activity
-                and solved problems.
+                Enter a Codeforces handle to see its rating history and solved problems. Sign in and
+                verify your own handle to get recommendations, focus areas and a revisit list.
               </p>
+              {me?.account === null && <SignInLinks providers={me.providers} />}
             </div>
           )}
           {state.kind === "loading" && (
@@ -117,31 +159,46 @@ export default function App() {
           )}
         </div>
 
-        {state.kind === "error" && state.beginner !== null && (
-          <div className="dashboard starter">
-            <Recommendations key={state.beginner} handle={state.beginner} />
+        {me && state.kind === "error" && state.unverified !== null && (
+          <div className="below-error">
+            <PrivatePart handle={state.unverified} me={me} onChange={reload} />
           </div>
         )}
-        {state.kind === "loaded" && <Dashboard profile={state.profile} />}
+        {me && state.kind === "loaded" && (
+          <Dashboard profile={state.profile} me={me} onChange={reload} />
+        )}
         <SystemStatus />
       </main>
     </>
   );
 }
 
-function Dashboard({ profile }: { profile: Profile }) {
-  const { summary, topics, ratingHistory, activity, breakdown } = profile;
+type DashboardProps = { profile: Profile; me: Me; onChange: () => void };
+
+function Dashboard({ profile, me, onChange }: DashboardProps) {
+  const { summary, ratingHistory, breakdown, own } = profile;
+  const { handle } = summary;
+  if (own === null) {
+    return (
+      <div className="dashboard">
+        <SummaryCards summary={summary} details={null} />
+        <RatingChart history={ratingHistory} />
+        <PrivatePart key={handle} handle={handle} me={me} onChange={onChange} />
+        <DifficultyChart breakdown={breakdown} />
+      </div>
+    );
+  }
   return (
     <div className="dashboard">
-      <SummaryCards summary={summary} />
+      <SummaryCards summary={summary} details={own.details} />
       {/* These two load on their own. The key starts them fresh for another user. */}
-      <Recommendations key={`problems ${summary.handle}`} handle={summary.handle} />
-      <Revisit key={`revisit ${summary.handle}`} handle={summary.handle} />
-      <ActivityCard activity={activity} />
+      <Recommendations key={`problems ${handle}`} handle={handle} />
+      <Revisit key={`revisit ${handle}`} handle={handle} />
+      <ActivityCard activity={own.activity} />
       <RatingChart history={ratingHistory} />
-      <Verdicts verdicts={breakdown.verdicts} />
+      <Verdicts verdicts={own.details.verdicts} />
       <DifficultyChart breakdown={breakdown} />
-      <Topics topics={topics} rated={summary.rating !== null} />
+      <Topics topics={own.topics} rated={summary.rating !== null} />
     </div>
   );
 }

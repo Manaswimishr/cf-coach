@@ -71,6 +71,11 @@ class CodeforcesClient:
         result = self._call("user.status", handle=handle)
         return parse(list[ApiSubmission], result)
 
+    def get_recent_submissions(self, handle: str, count: int) -> list[ApiSubmission]:
+        """Only the newest submissions, newest first."""
+        result = self._call("user.status", handle=handle, **{"from": "1", "count": str(count)})
+        return parse(list[ApiSubmission], result)
+
     def get_rating_changes(self, handle: str) -> list[ApiRatingChange]:
         result = self._call("user.rating", handle=handle)
         return parse(list[ApiRatingChange], result)

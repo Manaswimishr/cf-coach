@@ -1,4 +1,4 @@
-import type { Breakdown } from "./api";
+import type { Details } from "./api";
 import { colors } from "./chartStyle";
 
 const NAMES: Record<string, string> = {
@@ -20,7 +20,7 @@ function percent(part: number, total: number): string {
   return value < 1 ? "<1%" : `${Math.round(value)}%`;
 }
 
-export function Verdicts({ verdicts }: { verdicts: Breakdown["verdicts"] }) {
+export function Verdicts({ verdicts }: { verdicts: Details["verdicts"] }) {
   const total = verdicts.reduce((sum, item) => sum + item.submissions, 0);
   const largest = verdicts[0].submissions; // sorted by the backend, most frequent first
   return (

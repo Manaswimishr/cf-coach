@@ -12,7 +12,8 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 3: Baseline recommender (code done; validation results come from the user's machine)
 - [x] Phase 4: Models (final test done once: similar users 24.2% vs popular in range 13.5%)
 - [x] Phase 5: Recommendations in the app
-- [ ] Phases 5.5 and 6-8: not started. Do NOT build or stub their features early.
+- [x] Phase 5.5: User accounts (real Google and GitHub sign-in is checked on the user's machine)
+- [ ] Phases 6-8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
 
@@ -241,10 +242,9 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
   (below 70%, merged by the user's decision). Never change thresholds without asking.
 - Revisit list: never solved, or 3 or more failed attempts. Due after 3, 7 and 21 days. An accepted
   submission at least a day after the last attempt or review counts as "Done"; only a failed attempt
-  restarts. One solve never counts twice. Clicks live in localStorage, the backend stores nothing.
-- `/recommendations` and `/revisit` are public until Phase 5.5, then only for the verified owner.
+  restarts. One solve never counts twice.
 
-## Phase 5.5: user accounts (recorded only; do NOT build before Phase 5 is done)
+## Phase 5.5: user accounts
 
 - Sign in with Google or GitHub. No passwords of our own.
 - Save recommendations and revisit history for each account.
@@ -256,11 +256,22 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
   stay usable without signing in for these public parts.
 - **The backend must enforce this, not just the UI:** the API must refuse to send private data to
   anyone else. Test this for every private endpoint.
-- This also covers what already exists (`/users/{handle}/topics` is public until then) and the
-  visualizer, which is built later (Phases 6 and 7).
 - **Phase 5.5 must be done before any deployment.**
-- Decide with the user first: the verification method, whether one handle can belong to several
-  accounts, and whether the activity heatmap, streaks and verdict breakdown are public or private.
+
+Decided and built:
+
+- Public: `/summary`, `/rating-history`, `/breakdown` (solved by rating). Everything else about a user is
+  private, including activity, streaks, verdicts and submission counts (`/details`).
+- All access rules are in `app/api/access.py`. A new private endpoint goes on a router with `require_owner`.
+  `tests/test_access.py` checks every endpoint of the app: a new one must refuse strangers, or be added to the
+  public list on purpose. This also applies to the visualizer (Phases 6 and 7).
+- Proof: a compilation error on a random problem within 10 minutes. Compare submission ids, never times.
+- One active owner per handle, one active handle per account, the newest proof wins. Old claims stay
+  inactive with their history.
+- A signed-in user can add the other provider. **Never merge accounts, never by email.** No email is requested.
+- Keys are in `.env`, with steps in `docs/oauth-setup.md`. Never ask the user to paste them in chat.
+- A visible line above the list says that solve chances assume a submission and are probably too optimistic.
+- Open for Phase 8: a demo profile, because visitors see no recommendations.
 
 ## How to work
 

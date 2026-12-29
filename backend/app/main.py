@@ -1,26 +1,40 @@
 import logging
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import health, profile, recommendations
+from app.api import auth, health, me, profile, recommendations
+from app.api.access import Refused, check_origin
 from app.codeforces.client import CodeforcesError, HandleNotFound
+from app.services.ownership import ProofFailed
 from app.services.recommendations import RecommendationsNotBuilt
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="CF Coach")
+app = FastAPI(title="CF Coach", dependencies=[Depends(check_origin)])
 app.include_router(health.router)
 app.include_router(profile.router)
-app.include_router(recommendations.router)
+app.include_router(profile.private)
+app.include_router(recommendations.private)
+app.include_router(auth.router)
+app.include_router(me.router)
+
+
+@app.exception_handler(Refused)
+def refused(request: Request, error: Refused) -> JSONResponse:
+    return error_response(error.status, error.code, str(error))
+
+
+@app.exception_handler(ProofFailed)
+def proof_failed(request: Request, error: ProofFailed) -> JSONResponse:
+    return error_response(409, error.code, str(error))
 
 
 # FastAPI picks the handler of the most specific class, so HandleNotFound does not reach the
 # handler of its parent class CodeforcesError.
 @app.exception_handler(HandleNotFound)
 def handle_not_found(request: Request, error: HandleNotFound) -> JSONResponse:
-    handle = request.path_params["handle"]
-    return error_response(404, "handle_not_found", f"No Codeforces user is called '{handle}'.")
+    return error_response(404, "handle_not_found", "No Codeforces user has this handle.")
 
 
 @app.exception_handler(profile.NoSubmissions)

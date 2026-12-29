@@ -1,4 +1,7 @@
-"""The endpoints behind the profile page."""
+"""The endpoints behind the profile page.
+
+Public: rating, rating history and solved counts. Everything else is on the `private` router.
+"""
 
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
@@ -12,6 +15,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from app.api.access import require_owner
 from app.codeforces.client import CodeforcesClient
 from app.codeforces.rate_limiter import RateLimiter
 from app.db import get_engine, get_session
@@ -20,7 +24,9 @@ from app.services.activity import count_by_local_day, find_streaks, heatmap_star
 from app.services.profile import get_user_id, load_attempts
 from app.services.topics import Label, summarize_problems, topic_stats
 
-router = APIRouter(prefix="/users/{handle}")
+router = APIRouter(prefix="/users/{handle}")  # public
+# require_owner runs before anything else, so a stranger cannot even start a download.
+private = APIRouter(prefix="/users/{handle}", dependencies=[Depends(require_owner)])
 
 
 class NoSubmissions(Exception):
@@ -37,11 +43,7 @@ class SummaryResponse(BaseModel):
     rating: int | None
     max_rating: int | None
     contests: int
-    submissions: int
-    attempted: int
     solved: int
-    solved_last_30_days: int
-    average_solved_rating: int | None
     fetched_at: datetime
 
 
@@ -93,6 +95,13 @@ class VerdictCount(BaseModel):
 class BreakdownResponse(BaseModel):
     solved_by_rating: list[RatingCount]  # easiest first
     solved_unrated: int
+
+
+class DetailsResponse(BaseModel):
+    submissions: int
+    attempted: int
+    solved_last_30_days: int
+    average_solved_rating: int | None
     verdicts: list[VerdictCount]  # most frequent first
 
 
@@ -124,17 +133,14 @@ def get_profile_user(
 
 
 ERRORS = {404: {"model": ErrorResponse}, 503: {"model": ErrorResponse}}
+PRIVATE_ERRORS = {401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}, **ERRORS}
 
 
 @router.get("/summary", responses=ERRORS)
 def summary(
     user: User = Depends(get_profile_user), session: Session = Depends(get_session)
 ) -> SummaryResponse:
-    attempts = load_attempts(session, user.id)
-    results = summarize_problems(attempts)
-    solved = [result for result in results if result.solved_at is not None]
-    solved_ratings = [r.problem_rating for r in solved if r.problem_rating is not None]
-    month_ago = datetime.now(UTC) - timedelta(days=30)
+    results = summarize_problems(load_attempts(session, user.id))
     contests = session.scalar(
         select(func.count()).select_from(RatingChange).where(RatingChange.user_id == user.id)
     )
@@ -143,16 +149,34 @@ def summary(
         rating=user.rating,
         max_rating=user.max_rating,
         contests=contests,
-        submissions=len(attempts),
-        attempted=len(results),
-        solved=len(solved),
-        solved_last_30_days=sum(result.solved_at >= month_ago for result in solved),
-        average_solved_rating=round(mean(solved_ratings)) if solved_ratings else None,
+        solved=sum(result.solved_at is not None for result in results),
         fetched_at=user.fetched_at,
     )
 
 
-@router.get("/topics", responses=ERRORS)
+@private.get("/details", responses=PRIVATE_ERRORS)
+def details(
+    user: User = Depends(get_profile_user), session: Session = Depends(get_session)
+) -> DetailsResponse:
+    attempts = load_attempts(session, user.id)
+    results = summarize_problems(attempts)
+    solved = [result for result in results if result.solved_at is not None]
+    solved_ratings = [r.problem_rating for r in solved if r.problem_rating is not None]
+    month_ago = datetime.now(UTC) - timedelta(days=30)
+    verdicts = Counter(attempt.verdict for attempt in attempts)
+    return DetailsResponse(
+        submissions=len(attempts),
+        attempted=len(results),
+        solved_last_30_days=sum(result.solved_at >= month_ago for result in solved),
+        average_solved_rating=round(mean(solved_ratings)) if solved_ratings else None,
+        verdicts=[
+            VerdictCount(verdict=verdict, submissions=count)
+            for verdict, count in verdicts.most_common()
+        ],
+    )
+
+
+@private.get("/topics", responses=PRIVATE_ERRORS)
 def topics(
     user: User = Depends(get_profile_user), session: Session = Depends(get_session)
 ) -> list[TopicResponse]:
@@ -180,7 +204,7 @@ def get_zone(timezone: str = "UTC") -> ZoneInfo:
         raise HTTPException(422, f"Unknown time zone '{timezone}'") from None
 
 
-@router.get("/activity", responses=ERRORS)
+@private.get("/activity", responses=PRIVATE_ERRORS)
 def activity(
     zone: ZoneInfo = Depends(get_zone),
     user: User = Depends(get_profile_user),
@@ -208,22 +232,16 @@ def activity(
 def breakdown(
     user: User = Depends(get_profile_user), session: Session = Depends(get_session)
 ) -> BreakdownResponse:
-    attempts = load_attempts(session, user.id)
     # One result per canonical problem, so twins and repeated solutions count once.
     solved = Counter(
         result.problem_rating
-        for result in summarize_problems(attempts)
+        for result in summarize_problems(load_attempts(session, user.id))
         if result.solved_at is not None
     )
     unrated = solved.pop(None, 0)
-    verdicts = Counter(attempt.verdict for attempt in attempts)
     return BreakdownResponse(
         solved_by_rating=[
             RatingCount(rating=rating, solved=count) for rating, count in sorted(solved.items())
         ],
         solved_unrated=unrated,
-        verdicts=[
-            VerdictCount(verdict=verdict, submissions=count)
-            for verdict, count in verdicts.most_common()
-        ],
     )

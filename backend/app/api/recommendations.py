@@ -1,33 +1,25 @@
-"""The endpoints behind the recommendations and the revisit list.
-
-Both are public until Phase 5.5. Then only the verified owner of the handle may see them.
-"""
+"""Recommendations and the revisit list. Only the verified owner of the handle may use them."""
 
 from datetime import UTC, date, datetime
 from typing import Annotated
-from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api.profile import ERRORS, get_stored_user
+from app.api.access import Refused, require_owner
+from app.api.problems import ProblemResponse, problem_response
+from app.api.profile import PRIVATE_ERRORS, get_stored_user, get_zone
 from app.db import get_session
-from app.models import Problem, User
+from app.models import HandleClaim, User
+from app.services import saved_history
 from app.services.recommendations import RecommendationList, load_recommender, recommend_for
-from app.services.revisit import RevisitItem, find_revisits, problem_key
+from app.services.revisit import RevisitItem, find_revisits
 
-router = APIRouter(prefix="/users/{handle}")
+private = APIRouter(prefix="/users/{handle}", dependencies=[Depends(require_owner)])
 
 MAX_REVISITS = 50  # in one answer
-
-
-class ProblemResponse(BaseModel):
-    key: str
-    name: str
-    rating: int | None
-    tags: list[str]
-    url: str
 
 
 class RecommendationResponse(BaseModel):
@@ -49,13 +41,19 @@ class RecommendationsResponse(BaseModel):
     stretch: RecommendationListResponse
 
 
-class RevisitRequest(BaseModel):
-    """What the browser remembers. Problems are named by their key, for example "4-A"."""
+class EarlierRecommendation(BaseModel):
+    shown_on: date
+    tab: str
+    problem: ProblemResponse
+
+
+class ClickImport(BaseModel):
+    """What a browser remembered before accounts existed. Problems are named like "4-A"."""
 
     done: dict[str, Annotated[list[AwareDatetime], Field(max_length=100)]] = Field(
-        default={}, max_length=5000
+        default={}, max_length=1000
     )
-    skipped: list[str] = Field(default=[], max_length=5000)
+    skipped: list[str] = Field(default=[], max_length=1000)
 
 
 class RevisitItemResponse(BaseModel):
@@ -74,22 +72,17 @@ class RevisitResponse(BaseModel):
     skipped: list[RevisitItemResponse]
 
 
-def problem_response(problem: Problem) -> ProblemResponse:
-    return ProblemResponse(
-        key=problem_key(problem),
-        name=problem.name,
-        rating=problem.rating,
-        tags=[tag for tag in problem.tags if not tag.startswith("*")],
-        url=f"https://codeforces.com/problemset/problem/{problem.contest_id}/{quote(problem.index)}",
-    )
-
-
-@router.get("/recommendations", responses=ERRORS)
+@private.get("/recommendations", responses=PRIVATE_ERRORS)
 def recommendations(
-    user: User = Depends(get_stored_user), session: Session = Depends(get_session)
+    zone: ZoneInfo = Depends(get_zone),
+    claim: HandleClaim = Depends(require_owner),
+    user: User = Depends(get_stored_user),
+    session: Session = Depends(get_session),
 ) -> RecommendationsResponse:
     data, model = load_recommender()
     result = recommend_for(session, data, model, user, datetime.now(UTC))
+    saved_history.save_recommendations(session, claim.id, datetime.now(zone).date(), result)
+    session.commit()
 
     def as_response(items: RecommendationList) -> RecommendationListResponse:
         return RecommendationListResponse(
@@ -113,18 +106,32 @@ def recommendations(
     )
 
 
-# POST, because the browser sends what it remembers. Nothing is stored.
-@router.post("/revisit", responses=ERRORS)
+@private.get("/recommendations/earlier", responses=PRIVATE_ERRORS)
+def earlier_recommendations(
+    zone: ZoneInfo = Depends(get_zone),
+    claim: HandleClaim = Depends(require_owner),
+    session: Session = Depends(get_session),
+) -> list[EarlierRecommendation]:
+    today = datetime.now(zone).date()
+    return [
+        EarlierRecommendation(
+            shown_on=saved.shown_on, tab=saved.tab, problem=problem_response(problem)
+        )
+        for saved, problem in saved_history.load_earlier(session, claim.id, today)
+    ]
+
+
+@private.get("/revisit", responses=PRIVATE_ERRORS)
 def revisit(
-    reviews: RevisitRequest,
+    claim: HandleClaim = Depends(require_owner),
     user: User = Depends(get_stored_user),
     session: Session = Depends(get_session),
 ) -> RevisitResponse:
     now = datetime.now(UTC)
-    items = find_revisits(session, user.id, reviews.done)
-    skipped_keys = set(reviews.skipped)
-    skipped = [item for item in items if problem_key(item.problem) in skipped_keys]
-    active = [item for item in items if problem_key(item.problem) not in skipped_keys]
+    items = find_revisits(session, user.id, saved_history.load_clicks(session, claim.id))
+    skipped_ids = saved_history.load_skips(session, claim.id)
+    skipped = [item for item in items if item.problem.id in skipped_ids]
+    active = [item for item in items if item.problem.id not in skipped_ids]
     due = [item for item in active if item.due_at <= now]
     later = [item.due_at for item in active if item.due_at > now]
 
@@ -147,3 +154,51 @@ def revisit(
         next_due_at=min(later, default=None),
         skipped=as_response(skipped),
     )
+
+
+def get_problem_id(key: str, session: Session = Depends(get_session)) -> int:
+    """The problem in an address such as /revisit/4-A/done."""
+    problem_id = saved_history.find_problem_ids(session, [key]).get(key)
+    if problem_id is None:
+        raise Refused(404, "problem_not_found", f"There is no problem '{key}'.")
+    return problem_id
+
+
+@private.post("/revisit/{key}/done", status_code=204, responses=PRIVATE_ERRORS)
+def done(
+    problem_id: int = Depends(get_problem_id),
+    claim: HandleClaim = Depends(require_owner),
+    session: Session = Depends(get_session),
+) -> None:
+    saved_history.add_click(session, claim.id, problem_id, datetime.now(UTC))
+    session.commit()
+
+
+@private.put("/revisit/{key}/skip", status_code=204, responses=PRIVATE_ERRORS)
+def skip(
+    problem_id: int = Depends(get_problem_id),
+    claim: HandleClaim = Depends(require_owner),
+    session: Session = Depends(get_session),
+) -> None:
+    saved_history.add_skip(session, claim.id, problem_id)
+    session.commit()
+
+
+@private.delete("/revisit/{key}/skip", status_code=204, responses=PRIVATE_ERRORS)
+def put_back(
+    problem_id: int = Depends(get_problem_id),
+    claim: HandleClaim = Depends(require_owner),
+    session: Session = Depends(get_session),
+) -> None:
+    saved_history.remove_skip(session, claim.id, problem_id)
+    session.commit()
+
+
+@private.post("/revisit/import", status_code=204, responses=PRIVATE_ERRORS)
+def import_clicks(
+    clicks: ClickImport,
+    claim: HandleClaim = Depends(require_owner),
+    session: Session = Depends(get_session),
+) -> None:
+    saved_history.import_clicks(session, claim.id, clicks.done, clicks.skipped)
+    session.commit()

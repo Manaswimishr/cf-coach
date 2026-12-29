@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -16,6 +17,20 @@ class Settings(BaseSettings):
     postgres_db: str
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5432
+
+    # The address in the browser, without a slash at the end. Google and GitHub know it too.
+    app_url: str = "http://localhost:5173"
+    # Empty means that this provider is not set up. SecretStr hides the value in logs and errors.
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    github_client_id: str = ""
+    github_client_secret: SecretStr = SecretStr("")
+
+    def oauth_credentials(self, provider: str) -> tuple[str, str] | None:
+        """Client id and secret of "google" or "github", or None if they are not set up."""
+        client_id = getattr(self, f"{provider}_client_id")
+        secret = getattr(self, f"{provider}_client_secret").get_secret_value()
+        return (client_id, secret) if client_id and secret else None
 
     @property
     def database_url(self) -> URL:
