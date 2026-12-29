@@ -17,5 +17,10 @@ export function SystemStatus() {
       .catch(() => setText("Backend: not reachable. Is it running on port 8000?"));
   }, []);
 
-  return <footer className="muted">{text}</footer>;
+  return (
+    <footer className="muted">
+      <a href="#privacy">Privacy</a> ·{" "}
+      <a href="https://github.com/Manaswimishr/cf-coach">Source code</a> · {text}
+    </footer>
+  );
 }

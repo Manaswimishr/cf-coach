@@ -3,6 +3,7 @@
     python scripts/collect_data.py --limit 5      small test: the first 5 users of the sample
     python scripts/collect_data.py                the full run, about 4.5 hours or more
     python scripts/collect_data.py --retry-failed also try users that failed before
+    python scripts/collect_data.py --refresh      collect the same users again, to get new data
 
 Stop it with Ctrl+C at any time. Run the same command again to continue.
 """
@@ -10,6 +11,7 @@ Stop it with Ctrl+C at any time. Run the same command again to continue.
 import argparse
 import logging
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +25,7 @@ from app.codeforces.client import CodeforcesClient, CodeforcesError  # noqa: E40
 from app.codeforces.rate_limiter import RateLimiter  # noqa: E402
 from app.db import get_engine  # noqa: E402
 from app.models import User  # noqa: E402
-from app.services.collector import collect, prepare, users_to_collect  # noqa: E402
+from app.services.collector import collect, prepare, start_refresh, users_to_collect  # noqa: E402
 from link_twins import update_twins  # noqa: E402  (scripts/link_twins.py)
 
 logger = logging.getLogger("collect_data")
@@ -51,6 +53,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Collect Codeforces data. Safe to stop and rerun.")
     parser.add_argument("--limit", type=positive_int, help="only the first N users of the sample")
     parser.add_argument("--retry-failed", action="store_true", help="also try failed users again")
+    parser.add_argument(
+        "--refresh", action="store_true", help="collect again who was collected over 7 days ago"
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
@@ -60,6 +65,9 @@ def main() -> int:
     client = CodeforcesClient(RateLimiter(engine))
     try:
         prepare(engine, client)
+        if args.refresh:
+            count = start_refresh(engine, client, datetime.now(UTC))
+            logger.info("%d users will be collected again.", count)
         user_ids = users_to_collect(engine, args.limit, args.retry_failed)
         logger.info("%d users to collect.", len(user_ids))
         result = collect(engine, client, user_ids)

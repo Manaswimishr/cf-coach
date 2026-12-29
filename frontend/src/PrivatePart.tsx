@@ -6,23 +6,32 @@ type Props = { handle: string; me: Me; onChange: () => void };
 
 /** Shown in place of the private cards: how the owner of this handle can see them. */
 export function PrivatePart({ handle, me, onChange }: Props) {
+  if (me.account === null) {
+    return (
+      <section className="card">
+        <h2>Problem recommendations</h2>
+        <p>To get recommendations for your Codeforces handle, sign in here:</p>
+        <SignInLinks providers={me.providers} />
+        <p className="muted">
+          After signing in, you verify that the handle is yours. Recommendations, focus areas, the
+          revisit list and daily activity are private: only the owner of a handle can see them.
+        </p>
+      </section>
+    );
+  }
   return (
     <section className="card">
       <h2>Is {handle} your handle?</h2>
       <p className="muted">
-        Recommendations, focus areas, strengths, the revisit list and daily activity are private.
-        Only the owner can see them.
+        Verify it to get recommendations, focus areas and a revisit list. They are private: only the
+        owner of a handle can see them.
       </p>
-      {me.account === null ? (
-        <SignInLinks providers={me.providers} />
-      ) : (
-        <Verify
-          handle={handle}
-          account={me.account}
-          withCodeforces={me.verify_with_codeforces}
-          onChange={onChange}
-        />
-      )}
+      <Verify
+        handle={handle}
+        account={me.account}
+        withCodeforces={me.verify_with_codeforces}
+        onChange={onChange}
+      />
     </section>
   );
 }

@@ -1,8 +1,13 @@
-# Setup guide: from an empty Windows computer to a full data collection
+# Setup guide for development: from an empty Windows computer to a full data collection
+
+**Only want to run the app?** The [README](../README.md) is shorter: it needs only Git and Docker. This guide is for
+changing the code. The backend and the frontend then run directly on your computer and reload by themselves, and
+only the database and the runner of the visualizer are in Docker.
 
 Written for Windows 10/11. Do the steps in order. Each has a **Check**: do not go on until it passes.
-On macOS or Linux, install the same programs and use the macOS/Linux commands in the
-[README](../README.md).
+On macOS or Linux, install the same programs. Three commands differ: `cp` instead of `Copy-Item`,
+`python3 -m venv .venv` instead of `py -m venv .venv`, and `source .venv/bin/activate` instead of
+`.venv\Scripts\Activate.ps1`.
 
 You need about 10 GB of free disk space and 8 GB of memory.
 
@@ -97,7 +102,7 @@ cd $HOME
 ```
 
 ```powershell
-git clone -b claude/elegant-planck-4dubia https://github.com/Manaswimishr/cf-coach.git
+git clone https://github.com/Manaswimishr/cf-coach.git
 ```
 
 ```powershell
@@ -123,10 +128,12 @@ Open `.env` in VS Code, replace `change-me` with your own password, and save. Do
 next command, because the password is fixed when the database is created.
 
 ```powershell
-docker compose up -d --wait
+docker compose up -d --build --wait db runner
 ```
 
-**Check:** `docker compose ps` shows the `db` service as `healthy`.
+The names at the end matter: without them, the whole app starts in Docker, and the port of the page is taken.
+
+**Check:** `docker compose ps` shows `db` and `runner` as `healthy`.
 
 ### B3. Backend
 
@@ -153,7 +160,7 @@ alembic upgrade head
 **Check 1:** the prompt starts with `(.venv)`. You need this in every new terminal that runs Python;
 if it is missing, run the `Activate.ps1` line again from `backend`.
 
-**Check 2:** the tests end with `288 passed`:
+**Check 2:** the tests end with `309 passed`:
 
 ```powershell
 pytest
@@ -293,10 +300,41 @@ docker compose exec db pg_restore -U cfcoach -d cfcoach --clean --if-exists /tmp
 ## Every day after that
 
 1. Open Docker Desktop, then VS Code in the `cf-coach` folder.
-2. `docker compose up -d --wait`
+2. `docker compose up -d --build --wait db runner`
 3. Activate Python: `backend\.venv\Scripts\Activate.ps1`
+4. Start the backend and the frontend as in B4.
 
-To get a new version, see "Updating to a new version" in the [README](../README.md).
+To get a new version, stop the backend and the frontend with Ctrl+C. Then, from the repo root with `(.venv)` active:
+
+```powershell
+git pull
+```
+
+```powershell
+python -m pip install -r backend/requirements-dev.txt
+```
+
+```powershell
+alembic -c backend/alembic.ini upgrade head
+```
+
+```powershell
+npm install --prefix frontend
+```
+
+```powershell
+docker compose up -d --build --wait db runner
+```
+
+After a change in `visualizer` or `runner`, run the last command again.
+
+## The visualizer without the page
+
+```powershell
+python visualizer/try_it.py visualizer/examples/sorting.cpp --input "3  3 1 2"
+```
+
+More programs are in `visualizer/examples`. The input is in the comment at the top, if a program needs one.
 
 **Never run `docker compose down -v`.** The `-v` deletes the database and all collected data. To
 stop the database safely, use `docker compose stop`.
@@ -308,10 +346,11 @@ stop the database safely, use `docker compose stop`.
 | "running scripts is disabled on this system" | do step A3, then open a new terminal |
 | "The docker command was not found", although Docker is installed | the terminal is older than the installation. Close **all** VS Code windows and terminals, open them again, and check with `docker --version`. If that fails, sign out of Windows and back in |
 | `Failed to resolve import "monaco-editor/..."` or "@monaco-editor/react" | from the repo root: `npm install --prefix frontend`, then start the frontend again |
-| "The answer of the container is not a recording" after `git pull` | the image is old. From the repo root: `docker build -t cf-coach-visualizer visualizer` |
-| "The visualizer image is missing" | from the repo root: `docker build -t cf-coach-visualizer visualizer` |
+| "The answer of the container is not a recording" after `git pull`, or "The visualizer image is missing" | from the repo root: `docker compose up -d --build --wait db runner` |
+| The visualizer says that the runner does not answer | the same command |
+| "port is already allocated" (5173), or Vite takes port 5174 | the whole app also runs in Docker. Stop that part: `docker compose stop web backend` |
 | "cannot connect to the Docker daemon", "docker_engine" or "Is Docker running?" | open Docker Desktop and wait until it runs |
-| "port is already allocated" (5432) | set `POSTGRES_PORT=5433` in `.env`, run `docker compose up -d --wait` again |
+| "port is already allocated" (5432) | set `POSTGRES_PORT=5433` in `.env`, run the command of B2 again |
 | "password authentication failed" | `.env` was changed after the database was created; put the old password back |
 | "No module named ..." | `(.venv)` is not active; activate it |
 | "relation ... does not exist" | run `alembic upgrade head` in `backend` |

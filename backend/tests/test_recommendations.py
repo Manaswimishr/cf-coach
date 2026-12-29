@@ -319,7 +319,7 @@ def test_missing_files_give_a_clear_answer(api, monkeypatch, tmp_path):
     response = api.get("/users/user5/recommendations")
     assert response.status_code == 503
     assert response.json()["code"] == "recommendations_not_built"
-    assert "build_recommender" in response.json()["message"]
+    assert "README" in response.json()["message"]
 
 
 def test_files_of_another_database_are_noticed(api, built):

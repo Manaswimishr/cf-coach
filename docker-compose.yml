@@ -1,3 +1,7 @@
+# The whole app:            docker compose up -d --build --wait
+# Only for development:     docker compose up -d --build --wait db runner
+# On a server, docker-compose.server.yml is added. See docs/deployment.md.
+
 services:
   db:
     image: postgres:17
@@ -10,11 +14,103 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+    networks: [database]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 2s
       timeout: 3s
       retries: 15
+
+  # Builds the image in which C++ code runs, and ends. The runner starts containers from it.
+  visualizer:
+    build: visualizer
+    image: cf-coach-visualizer
+    command: ["true"]
+    network_mode: none
+
+  # The only part with access to Docker. It has no secrets, and only the backend can reach it.
+  runner:
+    build: runner
+    environment:
+      RUNNER_HOST: 0.0.0.0
+      SANDBOX_RUNTIME: ""
+    ports:
+      - "127.0.0.1:8001:8001" # for a backend that runs without Docker, during development
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [runner]
+    depends_on:
+      visualizer:
+        condition: service_completed_successfully
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8001')"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: cf-coach-backend
+    env_file: .env
+    environment: &backend_environment
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      RUNNER_URL: http://runner:8001
+    volumes:
+      - ./data:/app/data:ro
+    networks: [database, runner, web]
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  # The page and the way to the backend
+  web:
+    build: frontend
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:5173:5173"
+    networks: [web]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # For the scripts: docker compose run --rm tools python scripts/collect_data.py --limit 5
+  tools:
+    image: cf-coach-backend
+    profiles: [tools]
+    env_file: .env
+    environment: *backend_environment
+    user: root # may write into the data folder on every system
+    working_dir: /app
+    volumes:
+      - ./data:/app/data
+    networks: [database]
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  database:
+  runner:
+  web:
 
 volumes:
   db_data:

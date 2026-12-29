@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5432
 
+    # The visualizer: a switch to turn it off, and the address of the program that runs the code.
+    visualizer_enabled: bool = True
+    runner_url: str = "http://127.0.0.1:8001"
+
     # The address in the browser, without a slash at the end. Google and GitHub know it too.
     app_url: str = "http://localhost:5173"
     # Empty means that this provider is not set up. SecretStr hides the value in logs and errors.

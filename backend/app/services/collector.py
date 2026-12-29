@@ -3,7 +3,7 @@
 import logging
 import time
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import Engine, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 MAX_FAILURES_IN_A_ROW = 5
 
 SAVE_ATTEMPTS = 3
+REFRESH_AFTER = timedelta(days=7)
 SECONDS_BEFORE_SAVING_AGAIN = 5
 
 
@@ -79,6 +80,26 @@ def save_sample(session: Session, sample) -> None:
             for order, user in enumerate(sample, start=1)
         ],
     )
+
+
+def start_refresh(engine: Engine, client: CodeforcesClient, now: datetime) -> int:
+    """Mark the collected users of the sample as "to be collected again". Returns how many.
+
+    Users collected in the last days are left out. So the same command continues a refresh that was
+    stopped, instead of starting again. The old history stays until the new one is saved.
+    """
+    problemset = client.get_problemset()  # new problems, new ratings
+    with Session(engine) as session, session.begin():
+        save_problemset(session, problemset)
+        return session.execute(
+            update(User)
+            .where(
+                User.source == "sampled",
+                User.fetch_status == "done",
+                User.fetched_at < now - REFRESH_AFTER,
+            )
+            .values(fetch_status="pending")
+        ).rowcount
 
 
 def users_to_collect(engine: Engine, limit: int | None, retry_failed: bool) -> list[int]:

@@ -1,242 +1,200 @@
 # CF Coach
 
-A Codeforces practice coach. Enter a handle to see your focus areas and strengths, and get problem
-recommendations. A visualizer replays C++ code line by line.
+A practice coach for [Codeforces](https://codeforces.com). It recommends problems from the histories of
+similar users, reminds you to try hard problems again, and replays C++ code line by line.
 
-**Status:** Phases 0 to 7 are done: setup, data collection, profile page, dashboard, models,
-recommendations, user accounts and the visualizer. See [CLAUDE.md](CLAUDE.md) for the full plan.
+**Live app:** _coming soon_ <!-- Replace by the link of your deployment -->
 
-**New computer with nothing installed?** Follow [docs/setup-guide.md](docs/setup-guide.md) instead
-of this page. It goes step by step, with a check after each step.
-
-## What you need
-
-- Python 3.11 or newer
-- Node.js 22.12 or newer
-- Docker Desktop, running
-- About 10 GB of free disk space
-
-## First-time setup
-
-Run these from the repo root, in the VS Code terminal. On Windows, use a PowerShell terminal.
-
-**1. Settings file.** Then open `.env` and change the password.
-
-| macOS / Linux | Windows (PowerShell) |
+| Recommendations and revisit list | Visualizer: Dijkstra, one line at a time |
 |---|---|
-| `cp .env.example .env` | `Copy-Item .env.example .env` |
+| ![Recommended problems with the reason for each, and a revisit list](docs/images/recommendations.png) | ![C++ editor, a drawn graph with distances, and the variables](docs/images/visualizer.png) |
 
-**2. Database** (same on every system)
+<details><summary>What visitors see of a profile</summary>
+
+![Rating, rating history and solved problems by difficulty, with a note about signing in](docs/images/profile.png)
+
+</details>
+
+<sub>The profile in the pictures is invented example data. The problems are real.</sub>
+
+## What it does
+
+- **Profile** for any handle: rating history and solved problems by difficulty.
+- **Recommendations:** what the 50 most similar users tried recently, in a range around your rating. The range moves
+  up as you improve. Each problem shows its reason and an estimated solve chance.
+- **Focus areas and strengths:** topics in which you do worse or better than your rating predicts.
+- **Revisit list:** problems that were hard for you, again after 3, 7 and 21 days.
+- **Visualizer:** variables, arrays, recursion, linked lists, trees and graphs. Open to everybody, no sign-in.
+
+Recommendations, focus areas, activity and the revisit list are private: only the signed-in, verified owner of a
+handle sees them. The backend enforces this, not only the page.
+
+## Run it on your computer
+
+You need [Git](https://git-scm.com) and [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Linux:
+Docker with the Compose plugin), running, and about 10 GB of free disk space. Nothing else.
+
+**1. Get the code**
 
 ```bash
-docker compose up -d --wait
+git clone https://github.com/Manaswimishr/cf-coach.git
 ```
 
-**3. Backend packages**
+```bash
+cd cf-coach
+```
+
+**2. Create the settings file**
 
 macOS / Linux:
 
 ```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-alembic upgrade head
+cp .env.example .env
 ```
 
 Windows (PowerShell):
 
 ```powershell
-cd backend
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt
-alembic upgrade head
+Copy-Item .env.example .env
 ```
 
-If PowerShell says that running scripts is disabled (for `Activate.ps1` or `npm`), run this once
-and try again: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+Open `.env` and replace `change-me` by a password of letters and digits. Do it now: the database keeps the password
+of its first start.
 
-**4. Frontend packages** (new terminal, from the repo root)
+**3. Start it.** The first time takes some minutes.
 
 ```bash
-cd frontend
-npm install
+docker compose up -d --build --wait
 ```
 
-## Running it
+**4. Open http://localhost:5173** and enter a Codeforces handle, or open **Visualizer**. The first lookup of a handle
+takes about 10 seconds.
 
-Start the database from the repo root if it is not running: `docker compose up -d --wait`
+To stop it, run `docker compose stop`. Your data is kept. `docker compose down -v` also **deletes the database**.
+To update: `git pull`, then the command of step 3 again.
 
-**Terminal 1, backend** (from `backend`, with the virtual environment activated)
+### What works without more setup
+
+| Part | Needs |
+|---|---|
+| Public profile, visualizer | nothing |
+| Focus areas, activity, revisit list | sign-in keys (next section) |
+| Recommendations | sign-in keys and collected data |
+
+### Sign-in with Google, GitHub and Codeforces
+
+Create your own free keys and put them into `.env`: [docs/oauth-setup.md](docs/oauth-setup.md) shows each click. One of
+Google or GitHub is enough. Then run `docker compose up -d --wait`.
+
+### Collect data for the recommendations
+
+This repository contains no collected data. The collector asks the official Codeforces API, at most once
+every 2 seconds. A small test, about 30 seconds:
 
 ```bash
-uvicorn app.main:app --reload
+docker compose run --rm tools python scripts/collect_data.py --limit 5
 ```
 
-**Terminal 2, frontend** (from `frontend`)
+The full sample, about 3,800 users, takes about 5 hours. Ctrl+C stops it, and the same command continues:
 
 ```bash
-npm run dev
+docker compose run --rm tools python scripts/collect_data.py
 ```
 
-Open http://localhost:5173 and enter a Codeforces handle. The first lookup of a user takes about 10
-seconds. The line at the bottom should say "Backend: running" and "Database: connected".
-API docs are at http://127.0.0.1:8000/docs.
-
-To stop: Ctrl+C in both terminals, then `docker compose stop` (your data is kept).
-`docker compose down -v` also **deletes the database**.
-
-## Collecting data
-
-Run from the repo root, with the virtual environment activated and the database running. After
-pulling new code, first run `alembic upgrade head` in `backend`.
-
-Test run, about 30 seconds:
+Then prepare the recommendations. It takes one to three minutes:
 
 ```bash
-python scripts/collect_data.py --limit 5
+docker compose run --rm tools python ml/build_recommender.py
 ```
 
-Full run, about 4.5 to 5 hours. Stop with Ctrl+C at any time; the same command continues:
+With 5 users it works too, but the recommendations are poor. Later, `collect_data.py --refresh` collects the same users
+again. Run `build_recommender.py` after it.
 
-```bash
-python scripts/collect_data.py
+Do not run a second copy of the project with its own database at the same time: the request limit is shared through
+the database.
+
+### If something goes wrong
+
+| Problem | Fix |
+|---|---|
+| "port is already allocated" for 5432 | set `POSTGRES_PORT=5433` in `.env`, start again |
+| "port is already allocated" for 5173 or 8001 | another copy of the app is running. Stop it |
+| "password authentication failed" | the password in `.env` was changed after the first start. Put the old one back |
+| "Cannot connect to the Docker daemon", "docker_engine" | open Docker Desktop and wait until it runs |
+| Something else | `docker compose logs backend runner web` |
+
+## How it works
+
+```mermaid
+flowchart LR
+  visitor([Browser]) -->|HTTPS| web[Caddy<br/>page and security headers]
+  web -->|/api| backend[FastAPI backend<br/>no access to Docker]
+  backend --> db[(PostgreSQL)]
+  backend -->|1 request per 2 s| cf[Codeforces API]
+  backend -->|C++ code| runner[Runner<br/>1 program at a time]
+  runner --> box[Locked container<br/>g++, GDB, no network<br/>on the server: gVisor]
+  collector[Collector] --> cf
+  collector --> db
+  db --> ml[ml/build_recommender.py] -->|two files| backend
 ```
 
-Try failed users again:
+- **Stack:** React, TypeScript, Vite, Recharts, Monaco · Python, FastAPI, SQLAlchemy, Alembic · PostgreSQL ·
+  NumPy, SciPy, scikit-learn, XGBoost · Docker, GDB, gVisor, Caddy.
+- **The visualizer** compiles the code, runs it under GDB in a container and records all variables at each line. The page
+  replays the recording. Code is never stored or logged.
+- **Why it is built this way:** [docs/DECISIONS.md](docs/DECISIONS.md).
 
-```bash
-python scripts/collect_data.py --retry-failed
-```
+## Results
 
-Link copies of the same problem again, using only stored data (no download, safe at any time):
+Measured on 2,003 users with a strict split by time: methods were chosen on data until 30 November 2026, and the
+4 weeks after that were used **once**, at the end. Hit rate@10 is the share of users who tried at least one of 10
+recommended problems in the next 4 weeks.
 
-```bash
-python scripts/link_twins.py
-```
+| Method | Hit rate@10, final test |
+|---|---|
+| Popular problems in the user's rating range | 13.5% ± 1.5 |
+| Popular in the last 30 days | 20.9% ± 1.8 |
+| **Similar users (used in the app)** | **24.2% ± 1.9** |
+| Logistic regression over all signals | 24.8% ± 1.9 |
 
-These commands are the same on Windows. The collector and the backend share one request limit
-through the database, so both may run at the same time **only if they use the same database**.
-Never run a second copy of the project with its own database at the same time. That also applies to
-a second computer on the same internet connection.
+The last row is a tie, so the app uses the simpler method. The model for the solve chance (XGBoost) has an
+AUC of 0.803 ± 0.029, against 0.645 ± 0.026 for the rating difference alone.
 
-## Sign-in with Google and GitHub, and Verify with Codeforces
+What these numbers do not say:
 
-Recommendations, focus areas and activity are visible only to the verified owner of a handle. To sign in,
-you need your own keys in `.env`: follow [docs/oauth-setup.md](docs/oauth-setup.md). Without them, the public
-part of the app still works.
+- A hit means that the user *tried* the problem without seeing our list. Nobody has measured yet whether the
+  recommendations make people better.
+- Only the "For you" list was measured, not "Focus areas" and "Stretch".
+- Users were sampled by their rating and activity after the measured periods, which can make results look a bit better.
+- The solve chance learns from problems that people chose to try. They solve about 96% of them, so it is probably too
+  optimistic, and the page says so.
 
-## Preparing the recommendations
+## Development
 
-Needs collected data. Run it once from the repo root, with the virtual environment activated, and again
-after collecting new data. The same on Windows. It takes one to three minutes and writes two files to
-`data/`. A running backend uses the new files without a restart:
+To change the code, run the backend and the frontend directly, with automatic reload:
+[docs/setup-guide.md](docs/setup-guide.md), step by step on Windows. Tests, from the repo root with the virtual
+environment active:
 
-```bash
-python ml/build_recommender.py
-```
+| Tests | Command | Need |
+|---|---|---|
+| Backend | `python -m pytest backend` | the database |
+| Drawings | `npm test --prefix frontend` | Node.js 22.18 or newer |
+| Visualizer | `python -m pytest visualizer/tests` | the visualizer image, about 3 minutes |
 
-Without it, everything else works, and the recommendation card shows this command. With only a few
-collected users it works too, but the recommendations are poor.
+GitHub Actions runs all of them, and starts the whole app from a fresh copy, on every push.
 
-## Evaluating the recommender and the models
-
-Needs the full data. Run from the repo root, with the virtual environment activated and the database
-running. It takes a few minutes, uses no network and changes nothing. The same on Windows:
-
-```bash
-python ml/evaluate.py
-python ml/train.py
-```
-
-See [ml/README.md](ml/README.md) before using any option.
-
-## Updating to a new version
-
-From the repo root, with the virtual environment activated. The same on Windows, and safe while the
-collector is running in another terminal:
-
-```bash
-git pull
-python -m pip install -r backend/requirements-dev.txt
-alembic -c backend/alembic.ini upgrade head
-npm install --prefix frontend
-```
-
-## Visualizer
-
-Replays a C++ program line by line. Docker must be running. From the repo root, the same on Windows: build
-the image once, and again after a change in `visualizer`:
-
-```bash
-docker build -t cf-coach-visualizer visualizer
-```
-
-Then start the backend and the frontend, sign in with a verified handle and open **Visualizer** at the top of
-the page (http://localhost:5173/#visualizer).
-
-Programs to try are in `visualizer/examples`: `sorting.cpp`, `binary_search.cpp`, `paths.cpp` (a grid), `fibonacci.cpp`
-and `merge_sort.cpp` (recursion), `linked_list.cpp` and `search_tree.cpp` (pointers), `graph_dfs.cpp` and
-`dijkstra.cpp` (graphs). Copy one into the editor. The input is in the comment at the top, if it needs one.
-
-Without the page, in a terminal with the virtual environment activated:
-
-```bash
-python visualizer/try_it.py visualizer/examples/sorting.cpp --input "3  3 1 2"
-```
-
-How it works: [docs/phase-6.md](docs/phase-6.md) and [docs/phase-7.md](docs/phase-7.md).
-
-## Tests
-
-The database must be running. Tests use their own database, `<POSTGRES_DB>_test`, and never touch
-your collected data. From `backend`, with the virtual environment activated:
-
-```bash
-pytest
-```
-
-The frontend has tests for the rules behind the drawings. They need Node.js 22.18 or newer. From the repo root:
-
-```bash
-npm test --prefix frontend
-```
-
-The visualizer has its own tests. They need its Docker image (see below), but no database. They run real
-C++ programs and take about three minutes. From the repo root:
-
-```bash
-python -m pytest visualizer/tests
-```
-
-From `frontend`, to type-check and build:
-
-```bash
-npm run build
-```
-
-## Common problems
-
-- **Port 5432 is already in use:** set `POSTGRES_PORT=5433` in `.env`, then run
-  `docker compose up -d --wait` again and restart the backend.
-- **"password authentication failed":** PostgreSQL uses the password in `.env` only when the
-  database is first created. Put the old password back, or delete the database with
-  `docker compose down -v` and start again.
-
-## Folders
+Put it on a server: [docs/deployment.md](docs/deployment.md). Evaluate the models: [ml/README.md](ml/README.md).
 
 | Folder | Contents |
 |---|---|
-| `backend/app/api` | HTTP endpoints |
-| `backend/app/services` | Application logic: collecting, profile, recommendations, revisit list |
-| `backend/app/models` | Database tables |
-| `backend/app/codeforces` | The Codeforces API client and rate limiter |
-| `backend/alembic` | Database migrations |
-| `frontend` | React app |
-| `visualizer` | Container that runs and records C++ code |
-| `scripts` | Command-line scripts |
-| `data` | Generated files, such as the twin list (never committed) |
-| `ml` | Evaluation scripts and the script that prepares the recommendations |
-| `visualizer` | C++ visualizer (from Phase 6) |
-| `docs` | Decisions and a simple explanation of each phase |
+| `backend` | FastAPI app: `api`, `services`, `models`, `codeforces` (client and rate limiter), migrations, tests |
+| `frontend` | React page and the web server configuration |
+| `runner` | The small program that starts the containers for C++ code, and all their limits |
+| `visualizer` | What runs inside such a container, and example programs |
+| `ml` | Evaluation, and the script that prepares the recommendations |
+| `scripts` | Collect data, bring it to a server, clean up |
+| `deploy` | Server setup, updates, backups |
+
+## License
+
+[MIT](LICENSE). Not connected with Codeforces.

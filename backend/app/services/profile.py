@@ -2,6 +2,7 @@
 
 import logging
 import re
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Engine, func, select
@@ -20,8 +21,16 @@ MAX_AGE = timedelta(hours=24)
 HANDLE_PATTERN = re.compile(r"[A-Za-z0-9_.\-]{1,64}")
 
 
-def get_user_id(engine: Engine, client: CodeforcesClient, handle: str) -> int:
-    """Return our id for this user. Their stored data is less than 24 hours old afterwards."""
+def get_user_id(
+    engine: Engine,
+    client: CodeforcesClient,
+    handle: str,
+    guard: AbstractContextManager = nullcontext(),
+) -> int:
+    """Return our id for this user. Their stored data is less than 24 hours old afterwards.
+
+    `guard` is entered only if we have to ask Codeforces. It can refuse, by raising an error.
+    """
     if not HANDLE_PATTERN.fullmatch(handle):
         raise HandleNotFound(f"'{handle}' is not a valid handle")
 
@@ -31,7 +40,7 @@ def get_user_id(engine: Engine, client: CodeforcesClient, handle: str) -> int:
 
     # The page asks for several things about one user at the same time. This lock lets the
     # first request fetch the user while the others wait. The lock is only for this handle.
-    with engine.begin() as connection:
+    with guard, engine.begin() as connection:
         connection.execute(
             select(func.pg_advisory_xact_lock(func.hashtext(f"handle:{handle.lower()}")))
         )

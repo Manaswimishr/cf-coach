@@ -10,7 +10,7 @@ const CodeEditor = lazy(() => import("./CodeEditor"));
 type Run = { code: string; input: string; recording: Recording };
 
 /** Records a C++ program and replays it. The code stays in this page and is gone after a reload. */
-export function Visualizer({ handle }: { handle: string }) {
+export function Visualizer() {
   const [code, setCode] = useState(EXAMPLE_CODE);
   const [input, setInput] = useState(EXAMPLE_INPUT);
   const [running, setRunning] = useState(false);
@@ -32,7 +32,7 @@ export function Visualizer({ handle }: { handle: string }) {
     setRunning(true);
     setError("");
     try {
-      const recording = await recordProgram(handle, code, input);
+      const recording = await recordProgram(code, input);
       setRun({ code, input, recording });
       setIndex(0);
     } catch (problem) {
@@ -71,7 +71,8 @@ export function Visualizer({ handle }: { handle: string }) {
           />
         </label>
         <p className="muted">
-          The program runs in a locked container. Your code is not saved: it is gone after a reload.
+          The program runs in a locked container on our server. Your code is not saved: it is gone after
+          a reload.
         </p>
       </section>
 

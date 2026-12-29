@@ -4,12 +4,13 @@ python visualizer/try_it.py visualizer/examples/sorting.cpp --input "5  3 1 4 1 
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runner"))
 
-from app.services.sandbox import SandboxError, TooLarge, run_code  # noqa: E402
+from sandbox import SandboxError, TooLarge, run_code  # noqa: E402
 
 
 def as_text(value: str | dict) -> str:
@@ -31,7 +32,7 @@ def main() -> None:
 
     code = args.file.read_text(encoding="utf-8")
     try:
-        result = run_code(code, args.input).model_dump()
+        result = json.loads(run_code(code, args.input))
     except (SandboxError, TooLarge) as error:
         raise SystemExit(str(error)) from error
 

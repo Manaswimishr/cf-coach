@@ -32,8 +32,8 @@ For each choice: what, why, and why not the main alternative.
 ### Vite proxies `/api` to the backend
 - **Why:** the browser sees one origin, so the backend needs no CORS settings. The prefix also
   keeps API paths separate from future page paths such as `/users/...`.
-- **Why not CORS:** one more setting to get right and to lock down later. In deployment
-  (Phase 8) the web server must do the same forwarding.
+- **Why not CORS:** one more setting to get right and to lock down later. In deployment,
+  Caddy does the same forwarding.
 
 ### Alembic is set up without a first migration
 - **Why:** there are no tables yet. The first migration comes with the Phase 1 tables.
@@ -148,8 +148,8 @@ For each choice: what, why, and why not the main alternative.
   advisory lock on the handle makes simultaneous requests for one user fetch only once.
 - **Why:** it takes about 5 to 15 seconds and needs no extra parts.
 - **Why not a background job:** it needs a queue, a worker and status polling.
-- **Limit:** each waiting request holds a database connection. That is fine for a few visitors at
-  once, and must be looked at again in Phase 8.
+- **Limit:** each waiting request holds a database connection. So at most 3
+  visitors may wait at once. Others get "try again" (Phase 8).
 
 ### Show an error when Codeforces is down, even if old data is stored
 - **Why:** simple and honest: the page never shows old numbers as if they were current.
@@ -495,7 +495,7 @@ For each choice: what, why, and why not the main alternative.
 - **Why not add print commands to the user's code:** that needs a real C++ parser.
 
 ### Security limits outside of the container
-- **What:** `sandbox.py` holds every limit that protects the computer. Limits inside only make good messages.
+- **What:** `runner/sandbox.py` holds every limit that protects the computer. Limits inside only make good messages.
 - **Why:** the user's program runs as the same user as GDB and our script, so it could stop or fake them.
 - **No SYS_PTRACE:** GDB starts the program itself, and Docker allows that without extra rights since Linux 4.8.
 - **`--log-driver=none`:** Docker would otherwise save every answer, with the user's data, in a log file.
@@ -507,6 +507,7 @@ For each choice: what, why, and why not the main alternative.
 - **Why:** 100 x 100 items in every step would fill the 2 MB recording after a few steps.
 
 ### The visualizer endpoint has the handle in its address
+**Replaced in Phase 8:** the visualizer is open to everybody.
 - **Why:** it can use the same `require_owner` check as all private data, and the test that tries every endpoint as
   a stranger covers it by itself.
 - **Why not "any signed-in account":** running foreign code is the most dangerous part of the app. A verified
@@ -527,7 +528,8 @@ For each choice: what, why, and why not the main alternative.
 - **Only C++ colors** are included, not the other languages.
 - **`npm audit` reports `dompurify`,** a package that Monaco needs. The hole is in an option called
   `SAFE_FOR_TEMPLATES`. We searched the code of Monaco: it does not use this option. The suggested fix is
-  an older Monaco. We stay on the current version and check again in Phase 8.
+  an older Monaco. We stay on the current version. Checked again in Phase 8,
+  with the same result.
 
 ### Two pages with the hash of the address, no router
 - **What:** `#visualizer` in the address shows the visualizer, everything else the profile.
@@ -624,4 +626,76 @@ For each choice: what, why, and why not the main alternative.
 ### One real recording shared by the recorder and the page (contract test)
 - **Why:** the two sides are tested separately, in Python and in JavaScript. A shared file notices if one side changes alone.
 - **Why not a test of the whole page in a browser:** it needs Docker, a database, a login and a browser package. That was checked by
-  hand. It can be added in Phase 8.
+  hand. GitHub Actions checks that the whole app starts and records a program, but not the drawings.
+
+## Phase 8
+
+### The visualizer is open to everybody (decided by the user)
+- **Why:** visitors see something useful without an account, and it has nothing to do with a handle.
+- **The price:** strangers can run code on our server. So the next points replace the old protection by accounts.
+
+### A separate runner starts the containers
+- **What:** the backend sends the code to `runner/server.py`, a small program. Only the runner can use Docker.
+- **Why:** access to Docker is as powerful as root. The backend talks to the internet, uses many packages and knows the
+  secrets. The runner has about 250 lines, no packages, no secrets, and only the backend can reach it.
+- **Why the web server of the Python standard library:** one address and one visitor (the backend). A framework would only
+  bring more code into the most sensitive place.
+- **Why not a proxy that filters the Docker socket:** a request to start a container is allowed, and that alone can be
+  used to mount the whole disk.
+
+### gVisor, and not rootless Docker
+- **Tested with our real container.** gVisor with normal Docker: GDB works, and the tests of the visualizer pass.
+  Rootless Docker alone: GDB works too. Both together failed in our test, because gVisor could not set up its limits.
+- **Not tested:** the memory and process limits of rootless Docker. They need cgroup version 2, and the test computer had
+  version 1.
+- **Why gVisor:** the largest risk is a hole in the Linux kernel. With gVisor, the program does not talk to that kernel
+  directly. Rootless Docker still uses it, and only makes the user less powerful after an escape.
+- **What stays:** a hole in gVisor. `docs/deployment.md` describes this risk, so the server starts with the visualizer
+  switched off.
+- **Without gVisor nothing runs on the server.** The runner names the runtime, and Docker refuses an unknown one.
+
+### Limits are counted in the memory of the backend
+- **What:** per address 60 runs and 20 profile lookups that need Codeforces per hour, 60 runs and 30 proofs per account.
+- **Why:** a restart forgets them, which is fine. Addresses are never stored, which is good for privacy.
+- **Why not Redis or a table:** more parts or many writes, for one process.
+- **The consequence:** the backend must stay one process.
+- **IPv6:** the first 64 bits count, because one home gets that many addresses.
+- **A stored profile does not count.** Only a lookup that asks Codeforces does.
+
+### No list of API pages in public
+- **What:** `/docs` and `/openapi.json` are gone everywhere.
+- **Why:** visitors do not need them. This hides nothing important: the code is public, and the access rules protect the data.
+
+### Docker Compose for everybody, two files
+- **What:** `docker compose up` starts the whole app. A second file has only the differences of a server.
+- **Why:** visitors of the repository need Git and Docker only, and the server runs the same images that everybody tests.
+- **Why not Kubernetes or a platform:** one server is enough, and most platforms do not allow starting containers.
+
+### Caddy
+- **Why:** it gets and renews HTTPS certificates by itself, and the whole configuration is one short file.
+- **Why not nginx:** it needs a second program for certificates.
+- **Content Security Policy:** only our own scripts may run. `style-src` allows inline styles, because Monaco needs them.
+
+### Recommendations travel by handle and problem name, never by database ID
+- **Why:** both databases count their rows separately. User 17 at home may be another person on the server. The file
+  contains contest and index, and handles, and the import finds the IDs of the server. A test uses clashing IDs.
+- **Why not copy the whole database:** it would replace the accounts of the server, and it is large.
+- **Why not collect on the server:** 5 hours of requests would share the limit with the visitors.
+
+### Refresh the same users, not a new sample
+- **Why:** it is simple, can be interrupted, and keeps the recommendations fresh.
+- **The price:** the sample gets older, and its users may stop practising. A new sample would need a new evaluation.
+
+### Old lookups are deleted after 30 days
+- **What:** every night, users who were only looked up and were not fetched for 30 days. Handles with an owner stay.
+- **Why:** we do not keep data about people without a reason, and the disk does not fill up.
+
+### Backups with pg_dump and cron, kept 7 days
+- **Why:** both are standard, and a file can be restored on any computer. The script reads each file once before it counts.
+- **Limit:** they are on the same server. `docs/deployment.md` says how to copy them.
+
+### The warning about DOMPurify does not affect us
+- **What:** `npm audit` reports a package inside Monaco. Both reports (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j) are about
+  the option `SAFE_FOR_TEMPLATES`. We searched the code of Monaco 0.58.0, the newest version: it never uses this option.
+- **Why not force a newer DOMPurify:** Monaco contains its own copy, so the warning would go away and the code would
+  stay the same.

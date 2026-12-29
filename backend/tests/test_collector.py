@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError
@@ -6,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.codeforces.client import CodeforcesUnavailable, HandleNotFound
 from app.codeforces.schemas import ApiProblemset, ApiRatedUser, ApiRatingChange, ApiSubmission
 from app.models import RatingChange, Submission, User
-from app.services.collector import collect, prepare, users_to_collect
+from app.services.collector import collect, prepare, start_refresh, users_to_collect
 from app.services.user_history import save_user_history
 
 
@@ -67,6 +69,26 @@ def test_limit_takes_the_first_users_and_a_rerun_does_nothing(engine, client):
 
     assert run(engine, client).done == 3
     assert count(engine, Submission) == count(engine, RatingChange) == 8
+
+
+def test_a_refresh_collects_the_same_users_again_and_can_be_stopped(engine, client):
+    run(engine, client)
+    now = datetime.now(UTC)
+    assert start_refresh(engine, client, now) == 0  # the data is new
+    later = now + timedelta(days=30)
+    with Session(engine) as session, session.begin():
+        session.add(User(handle="visitor", source="on_demand", fetch_status="done", fetched_at=now))
+    assert start_refresh(engine, client, later) == 8  # not the visitor
+    assert count(engine, Submission) == 8  # the old history is still there
+    client.requested = []
+    assert run(engine, client, limit=3).done == 3  # stopped after three
+    with Session(engine) as session, session.begin():  # as if the refresh ran on that day
+        for user in session.scalars(select(User).where(User.fetch_status == "done")):
+            user.fetched_at = later
+    assert start_refresh(engine, client, later) == 0
+    assert run(engine, client).done == 5
+    assert sorted(client.requested) == [f"user{i}" for i in range(8)]  # each one once
+    assert count(engine, Submission) == 8
 
 
 def test_stopping_midway_loses_only_the_current_user(engine, client):

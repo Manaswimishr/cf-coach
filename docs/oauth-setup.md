@@ -1,7 +1,9 @@
-# Setting up Google, GitHub and Codeforces (Windows)
+# Setting up Google, GitHub and Codeforces
 
 You create one "OAuth app" at each provider. It gives you a **client ID** (public) and a **client
 secret** (like a password). Both go into your `.env` file. It takes about 10 minutes and is free.
+
+This page is for your own computer. For a server, see "Values for a server" at the end.
 
 - **Never** paste a secret in a chat, a screenshot or a commit. `.env` is ignored by git.
 - Google and GitHub are for signing in. Codeforces is for proving that a handle is yours (Part 3).
@@ -57,8 +59,8 @@ Without this part, a handle is proved with a compilation error, which takes long
 
 ## Part 4: The `.env` file
 
-Open `.env` in VS Code. **Do not copy `.env.example` over it**: you would lose your database password.
-Add these lines at the end and paste your values, without spaces or quotes:
+Open `.env` in an editor. **Do not copy `.env.example` over it**: you would lose your database password.
+Fill in these lines, without spaces or quotes. Add them if they are missing. Each name may be there only once:
 
 ```
 APP_URL=http://localhost:5173
@@ -72,17 +74,23 @@ CODEFORCES_CLIENT_SECRET=paste-here
 
 Save the file. Check that git does not see it. This must print `.env`:
 
-```powershell
+```bash
 git check-ignore .env
 ```
 
-**Restart the backend** (Ctrl+C, then `uvicorn app.main:app --reload`). It reads `.env` only at the start.
+**Restart the backend.** It reads `.env` only at the start. If the whole app runs in Docker:
+
+```bash
+docker compose up -d --wait
+```
+
+During development, press Ctrl+C in its terminal and run `uvicorn app.main:app --reload` again.
 
 ## Part 5: Try it
 
 1. Open http://localhost:5173. Use `localhost`, not `127.0.0.1`.
-2. Enter your handle. The card "Is ... your handle?" shows the sign-in buttons.
-3. Sign in, then click **Verify with Codeforces** and allow it there. "Use a compilation error instead" is the
+2. Enter your handle. The card "Problem recommendations" shows the sign-in buttons.
+3. Sign in, enter your handle again if it is not shown, then click **Verify with Codeforces** and allow it there. "Use a compilation error instead" is the
    way without Codeforces keys.
    If your handle is already verified, there is no button. To test the Codeforces keys anyway, stay signed in
    and open `http://localhost:5173/api/auth/codeforces/verify?handle=your_handle`. It changes nothing else.
@@ -97,11 +105,26 @@ git check-ignore .env
 | GitHub: "The redirect_uri is not associated with this application" | the same, in the callback URL of the GitHub app |
 | Google: "Access blocked" or "has not completed the verification process" | open **Audience**, then **Test users**, and add your own Google address |
 | There is no "Verify with Codeforces" button | the two `CODEFORCES_` lines are missing in `.env`, or the backend was not restarted |
-| "Codeforces could not confirm the handle" | the backend terminal shows the reason. `ImmatureSignatureError` or `ExpiredSignatureError`: set the clock of your computer. `InvalidSignatureError` or an error after "no ID token": check the client ID and secret |
+| "Codeforces could not confirm the handle" | the log of the backend shows the reason (`docker compose logs backend`, or its terminal). `ImmatureSignatureError` or `ExpiredSignatureError`: set the clock of your computer. `InvalidSignatureError` or an error after "no ID token": check the client ID and secret |
 | "You are signed in to Codeforces with another handle" | sign out on codeforces.com and sign in with the handle that you want to verify |
-| "Sign-in did not work" | usually a wrong client secret. The backend terminal shows the reason |
+| "Sign-in did not work" | usually a wrong client secret. The log of the backend shows the reason |
 | "The sign-in took too long or was started in another browser" | cookies are blocked, or the page was opened as `127.0.0.1`. Use `localhost` and try again |
-| "Open the app at http://localhost:5173 to do this" | Vite uses another port, because an old one is still running. Close the old terminal |
+| "Open the app at http://localhost:5173 to do this" | another port is used, because an old copy is still running. Stop the old one |
 | "That login already has an account of its own" | you signed in with it before. Sign in with it, click **Delete account**, then add it again |
 
 **If a secret leaks:** generate a new one on the same page, delete the old one, and update `.env`.
+
+## Values for a server
+
+Create **new** apps with their own secrets, and keep the ones for your computer. Replace `your-domain.example`:
+
+| Provider | Homepage | Redirect URI |
+|---|---|---|
+| GitHub | `https://your-domain.example` | `https://your-domain.example/api/auth/github/callback` |
+| Google | not needed | `https://your-domain.example/api/auth/google/callback` |
+| Codeforces | not needed | `https://your-domain.example/api/auth/codeforces/callback` |
+
+**Google also needs:** open **Audience** and click **Publish app**. Until then, only the test users that you list can
+sign in. We ask only for the basic profile, so Google does not need to review the app for that.
+
+The rest is in [deployment.md](deployment.md).

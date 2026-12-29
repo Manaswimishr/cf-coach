@@ -1,4 +1,4 @@
-# CF Coach (working name)
+# CF Coach
 
 A Codeforces practice coach, built by a 3rd year BTech CSE student who must be able to
 explain every part in depth in an interview. **Prefer simple, readable code over clever code.**
@@ -15,9 +15,7 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 5.5: User accounts (real Google and GitHub sign-in is checked on the user's machine)
 - [x] Phase 6: Visualizer core
 - [x] Phase 7: Visualizer advanced (recursion, linked lists and trees, graphs)
-- [ ] Phase 8: not started. Do NOT build or stub their features early.
-
-Update this list at the end of each phase.
+- [x] Phase 8: Ship (code done; the server, domain and keys are the user's part: `docs/deployment.md`)
 
 ## Final product
 
@@ -44,9 +42,7 @@ Update this list at the end of each phase.
    ownership verification, private data only for the verified owner. Required before deployment
 6. Visualizer core: Monaco editor, GDB Python API inside Docker, variables, arrays, vectors
 7. Visualizer advanced: recursion call stack, trees, graphs
-8. Ship: security hardening, tests, deployment, README, demo
-
-The schema and folder structure must let later phases fit without rewrites.
+8. Ship: security hardening, public visualizer, tests, deployment, README
 
 ## Stack (do not substitute without asking)
 
@@ -58,7 +54,8 @@ The schema and folder structure must let later phases fit without rewrites.
 - No Redis, microservices, Kubernetes, Celery or deep learning.
 
 Layout: `/frontend`, `/backend` (`app/api`, `app/services`, `app/models`, `app/codeforces`),
-`/scripts`, `/ml` (evaluation and `build_recommender.py`), `/visualizer` (container for C++ code), `/docs`.
+`/scripts`, `/ml` (evaluation and `build_recommender.py`), `/visualizer` (what runs in the container for C++ code),
+`/runner` (starts these containers), `/deploy` (server scripts), `/docs`.
 
 ## Data source rules
 
@@ -259,7 +256,6 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
   stay usable without signing in for these public parts.
 - **The backend must enforce this, not just the UI:** the API must refuse to send private data to
   anyone else. Test this for every private endpoint.
-- **Phase 5.5 must be done before any deployment.**
 
 Decided and built:
 
@@ -267,7 +263,7 @@ Decided and built:
   private, including activity, streaks, verdicts and submission counts (`/details`).
 - All access rules are in `app/api/access.py`. A new private endpoint goes on a router with `require_owner`.
   `tests/test_access.py` checks every endpoint of the app: a new one must refuse strangers, or be added to the
-  public list on purpose. This also applies to the visualizer (Phases 6 and 7).
+  public list on purpose. `POST /visualizer` is public since Phase 8, by the user's decision.
 - Proof: "Verify with Codeforces" (OpenID Connect, ID token checked with PyJWT, algorithm fixed to HS256). It is
   not a way to sign in, and the handle must be the one on the page. Fallback, always available: a compilation
   error on a random problem within 10 minutes. Compare submission ids, never times.
@@ -276,33 +272,30 @@ Decided and built:
 - A signed-in user can add the other provider. **Never merge accounts, never by email.** No email is requested.
 - Keys are in `.env`, with steps in `docs/oauth-setup.md`. Never ask the user to paste them in chat.
 - A visible line above the list says that solve chances assume a submission and are probably too optimistic.
-- Open for Phase 8: a demo profile, because visitors see no recommendations.
+- No demo profile (decided by the user). Visitors see a note with sign-in buttons instead (`PrivatePart.tsx`).
 
 ## Phase 6: visualizer core
 
 - Steps: 1. container image and GDB script, 2. backend endpoint and limits, 3. editor and step controls,
-  4. array and vector drawings, docs. Stop after each step.
+  4. array and vector drawings, docs.
 - A run is recorded completely, then replayed by the page. `visualizer/tracer.py` runs inside GDB,
-  `visualizer/runner.py` is the first program in the container, `app/services/sandbox.py` starts it.
-- **All limits that protect the computer are in `sandbox.py`**, outside the container. The answer of the
+  `visualizer/runner.py` is the first program in the container, `runner/sandbox.py` starts it.
+- **All limits that protect the computer are in `runner/sandbox.py`**, outside the container. The answer of the
   container is untrusted: it is checked with `app/services/recording.py` before use.
 - Limits: compile 10 s, tracing 10 s, whole run 25 s, 512 MB, 1 CPU, 64 processes, no network, 1,000 steps,
   2 MB trace, 64 KB each for code, input and output, 100 items per array (21 x 20 for grids), 1 run at a time.
-- `POST /users/{handle}/visualizer` with `{code, input}`, only for the verified owner (`require_owner`). Code is
-  never stored or logged. 413 too large, 429 busy, 503 Docker problem.
-- "1 run at a time" counts inside one backend process. Open for Phase 8: several processes, and a limit per account.
+- `POST /visualizer` with `{code, input}`, for everybody. Code is never stored or logged. 413 too large, 429 busy or
+  too many runs, 503 runner problem or switched off.
 - Frontend: `monaco-editor` and `@monaco-editor/react`, served by our app and not from a CDN.
 - The page is `#visualizer` (`Visualizer.tsx`, `CodeEditor.tsx`, `Replay.tsx`, `recording.ts`). File names in
   `frontend/src` must differ by more than upper and lower case, because of Windows.
 - Drawings: `shapes.ts` decides, `ArrayDrawing.tsx` draws, with HTML and CSS only. An arrow needs `a[i]` in the
   code (plus the two ends of a binary search). Tests of these rules: `npm test` in `frontend`.
-- Host: a normal Linux VM, chosen in Phase 8. Test GDB there first.
 - After a change in `visualizer`, build the image again. Its tests: `python -m pytest visualizer/tests`.
 
 ## Phase 7: visualizer advanced
 
-- Steps: 1. recursion, 2. linked lists and trees, 3. graphs, 4. tests, docs with 5 interview questions. Stop after
-  each step. Only our own SVG with simple layouts, no graph package.
+- Steps: 1. recursion, 2. linked lists and trees, 3. graphs, 4. tests, docs. Only our own SVG with simple layouts, no graph package.
 - Step 1, built: `Recording.calls` has every call with its caller, arguments and result. A step stores only the number of
   its call. The variables of an older call come from its last step, and its card says "may be out of date".
 - Results only for numbers, bool, characters and enums. More than 60 calls: only the call stack, no tree.
@@ -320,20 +313,34 @@ Decided and built:
 - Step 4, built: in functions of a class, its fields are variables. `frontend/tests/real` has one real recording, which both
   the visualizer tests and `npm test` use. After a wanted change of the recorder: `python visualizer/tests/test_visualizer.py`.
 
+## Phase 8: ship
+
+- **The public backend has no access to Docker.** It asks `runner/server.py` (standard library only, no secrets), which
+  only the backend can reach. Never give the socket to another container.
+- On a server the containers run in gVisor (`SANDBOX_RUNTIME=runsc`). Without gVisor nothing runs there. Rootless Docker
+  works with GDB, but not together with gVisor in our test.
+- `VISUALIZER_ENABLED` is the switch. A new server starts with `false`, until `deploy/check_sandbox.sh` says OK.
+- `app/api/limits.py`: per hour 60 runs for each address and each account, 20 lookups that ask Codeforces for each address,
+  30 proofs for each account. In memory, so the backend must stay **one process**. Never store or log addresses.
+- `docker compose up -d --build --wait` starts the whole app. `... db runner` is for development.
+  `docker-compose.server.yml` has only the differences of a server.
+- `scripts/transfer_data.py` brings recommendations to a server by handle and by contest and index, **never by database id**.
+- `scripts/collect_data.py --refresh` collects the same users again. Then run `build_recommender.py`.
+- `scripts/clean_up.py` deletes looked-up users after 30 days, never sampled users or handles with an owner.
+- The Content Security Policy is in `frontend/Caddyfile`. Vite does not use it, so test new packages with Docker too.
+- The privacy page (`Privacy.tsx`) must stay true. Check it when something new is stored.
+- The pictures in `docs/images` show invented example data. Never use a real handle there.
+
 ## How to work
 
-- One phase at a time. After each: run tests, tell the user how to verify it, commit, and stop
-  until they say continue.
-- `.claude/settings.json` must keep attribution commit and pr as "" and sessionUrl false. Never
-  add Co-Authored-By, "Generated with" or session lines to commits or PRs.
-- Commit with the user's git name and email, never as Claude. Set them for this repo if missing;
-  ask the user if they are unknown.
-- Write tests for the rate limiter, rating_at_submission, team filtering, resume behaviour and
-  topic calculations, using saved sample responses, not live calls.
-- Keep `docs/DECISIONS.md`: for each choice, what, why, and why not the main alternative.
-- After each phase add `docs/phase-N.md`: how it works in simple words, with 5 likely interview
-  questions and answers.
+- Commits and PRs never contain Co-Authored-By, "Generated with", session lines or any other attribution to an
+  assistant.
+- Commit with the user's git name and email. Ask the user if they are unknown.
+- Write tests for new rules, using saved sample responses, not live calls. All tests must pass before a push
+  (`.github/workflows/tests.yml` runs them too).
+- Keep `docs/DECISIONS.md`: for each choice, what, why, and why not the main alternative. There are no notes per
+  phase in the repository, by the user's decision.
 - If something here is wrong or cannot work, say so instead of working around it silently.
 
-Run and test commands are in `README.md`. Setup from an empty computer is in
-`docs/setup-guide.md`. Keep the Windows (PowerShell) commands in both accurate.
+The README has the way to run the app (Docker). `docs/setup-guide.md` is for development on Windows, from an empty computer.
+Keep the Windows (PowerShell) commands in both accurate.

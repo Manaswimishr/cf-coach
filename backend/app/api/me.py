@@ -1,5 +1,6 @@
 """The signed-in account: who it is, proving a handle, deleting it."""
 
+from contextlib import AbstractContextManager
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Response
@@ -8,6 +9,7 @@ from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session
 
 from app.api.access import SESSION_COOKIE, find_account, get_settings, require_account
+from app.api.limits import PROOFS, lookup_guard
 from app.api.problems import ProblemResponse, problem_response
 from app.api.profile import get_client
 from app.codeforces.client import CodeforcesClient
@@ -44,6 +46,7 @@ class MeResponse(BaseModel):
     account: AccountResponse | None  # None: not signed in
     providers: list[str]  # that this installation can use
     verify_with_codeforces: bool  # False: only the compilation error is possible
+    visualizer: bool  # False: switched off in the settings
 
 
 class ProofRequest(BaseModel):
@@ -71,7 +74,10 @@ def me(
     with_codeforces = settings.oauth_credentials("codeforces") is not None
     if account_id is None:
         return MeResponse(
-            account=None, providers=providers, verify_with_codeforces=with_codeforces
+            account=None,
+            providers=providers,
+            verify_with_codeforces=with_codeforces,
+            visualizer=settings.visualizer_enabled,
         )
     identities = session.scalars(
         select(Identity).where(Identity.account_id == account_id).order_by(Identity.provider)
@@ -83,7 +89,10 @@ def me(
         proof=proof_response(session, proof) if proof else None,
     )
     return MeResponse(
-        account=account, providers=providers, verify_with_codeforces=with_codeforces
+        account=account,
+        providers=providers,
+        verify_with_codeforces=with_codeforces,
+        visualizer=settings.visualizer_enabled,
     )
 
 
@@ -94,8 +103,10 @@ def begin_proof(
     engine: Engine = Depends(get_engine),
     client: CodeforcesClient = Depends(get_client),
     session: Session = Depends(get_session),
+    guard: AbstractContextManager = Depends(lookup_guard),
 ) -> ProofResponse:
-    user = session.get_one(User, get_user_id(engine, client, body.handle.strip()))
+    PROOFS.take(account_id)
+    user = session.get_one(User, get_user_id(engine, client, body.handle.strip(), guard))
     proof = start_proof(session, client, account_id, user)
     session.commit()
     return proof_response(session, proof)
@@ -107,6 +118,7 @@ def finish_proof(
     client: CodeforcesClient = Depends(get_client),
     session: Session = Depends(get_session),
 ) -> None:
+    PROOFS.take(account_id)
     check_proof(session, client, account_id)
     session.commit()
 

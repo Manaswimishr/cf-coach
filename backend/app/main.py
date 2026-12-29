@@ -15,13 +15,16 @@ logger = logging.getLogger(__name__)
 MAX_BODY_BYTES = 1_000_000
 
 app = FastAPI(
-    title="CF Coach", dependencies=[Depends(check_origin)], max_body_size=MAX_BODY_BYTES
+    title="CF Coach",
+    dependencies=[Depends(check_origin)],
+    max_body_size=MAX_BODY_BYTES,
+    openapi_url=None,  # no public list of all addresses, and so no /docs page either
 )
 app.include_router(health.router)
 app.include_router(profile.router)
 app.include_router(profile.private)
 app.include_router(recommendations.private)
-app.include_router(visualizer.private)
+app.include_router(visualizer.router)
 # Before auth, whose addresses /auth/{provider}/... would match "codeforces" as well.
 app.include_router(codeforces_login.router)
 app.include_router(auth.router)
@@ -56,8 +59,8 @@ def recommendations_not_built(request: Request, error: RecommendationsNotBuilt) 
     return error_response(
         503,
         "recommendations_not_built",
-        "Recommendations are not prepared yet. Run this in the project folder: "
-        "python ml/build_recommender.py",
+        "Recommendations are not prepared on this computer yet. The README explains how, in "
+        "the part about collected data.",
     )
 
 

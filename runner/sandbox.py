@@ -1,23 +1,23 @@
-"""Runs a user's C++ code in a Docker container that can do almost nothing.
+"""Runs a stranger's C++ code in a Docker container that can do almost nothing.
 
 Everything that protects the computer is in this file. What happens inside the container is in
 /visualizer. The answer comes from a container in which foreign code ran, so it is not trusted: its
-size is limited here, and its content is checked with the classes in recording.py.
+size is limited here, and the backend checks its content before use.
 """
 
 import json
+import os
 import subprocess
 import threading
 import uuid
-
-from pydantic import ValidationError
-
-from app.services.recording import Recording
 
 IMAGE = "cf-coach-visualizer"
 WHOLE_RUN_SECONDS = 25
 MAX_INPUT_BYTES = 64 * 1024  # for the code and for the input of the program
 MAX_ANSWER_BYTES = 4 * 1024 * 1024
+# "runsc" is gVisor: the program then talks to a second, small kernel instead of the real one. The
+# server uses it. Empty means the normal runtime of Docker, for your own code on your own computer.
+RUNTIME = os.environ.get("SANDBOX_RUNTIME", "")
 
 LIMITS = [
     "--network=none",
@@ -36,7 +36,7 @@ LIMITS = [
 ]
 
 
-# One container at a time, because each may use 512 MB. This counts inside of one backend process.
+# One container at a time, because each may use 512 MB.
 one_at_a_time = threading.Lock()
 
 
@@ -52,8 +52,8 @@ class TooLarge(Exception):
     """The code or its input is too long."""
 
 
-def run_code(code: str, program_input: str = "") -> Recording:
-    """Compile and record a program."""
+def run_code(code: str, program_input: str = "") -> bytes:
+    """Compile and record a program. Returns the unchecked JSON answer of the container."""
     for text in (code, program_input):
         if len(text.encode()) > MAX_INPUT_BYTES:
             raise TooLarge("The code and the input can have at most 64 KB each.")
@@ -66,9 +66,11 @@ def run_code(code: str, program_input: str = "") -> Recording:
         one_at_a_time.release()
 
 
-def run_container(code: str, program_input: str) -> Recording:
+def run_container(code: str, program_input: str) -> bytes:
     name = f"cf-coach-run-{uuid.uuid4().hex}"
     command = ["docker", "run", "--rm", "--interactive", "--pull=never", f"--name={name}"]
+    if RUNTIME:
+        command.append(f"--runtime={RUNTIME}")
     try:
         process = subprocess.Popen(
             [*command, *LIMITS, IMAGE],
@@ -122,20 +124,22 @@ def run_container(code: str, program_input: str) -> Recording:
         raise SandboxError("The visualizer image is missing. Build it first.")
     if exit_code == 137:  # killed by Linux
         return failed("memory_limit", "Stopped because the program used too much memory.")
-    try:
-        return Recording.model_validate_json(answer)
-    except ValidationError:
-        # Without the details of the ValidationError, because they quote the user's data.
-        if answer:
-            raise SandboxError(
-                "The answer of the container is not a recording. After an update of this app, "
-                "build the visualizer image again."
-            ) from None
-        raise SandboxError(f"No answer. Is Docker running? {problem.strip()!r}") from None
+    if not answer and problem.strip():
+        raise SandboxError(f"No answer. Is Docker running? {problem.strip()!r}")
+    if not answer:
+        # Docker has no complaint, so the program did it. In gVisor, too many processes end the
+        # whole container.
+        return failed(
+            "tracer_error",
+            "The program broke its own recording, for example by starting too many processes.",
+        )
+    return answer
 
 
-def failed(status: str, message: str) -> Recording:
-    return Recording(status=status, message=message, calls=[], steps=[], output="")
+def failed(status: str, message: str) -> bytes:
+    """An answer without steps, in the same format as the container uses."""
+    answer = {"status": status, "message": message, "calls": [], "steps": [], "output": ""}
+    return json.dumps(answer).encode()
 
 
 def remove_container(name: str) -> None:

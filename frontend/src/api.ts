@@ -76,7 +76,12 @@ export type Account = {
   proof: Proof | null; // a running ownership test
 };
 
-export type Me = { account: Account | null; providers: Provider[]; verify_with_codeforces: boolean };
+export type Me = {
+  account: Account | null;
+  providers: Provider[];
+  verify_with_codeforces: boolean;
+  visualizer: boolean; // false: switched off
+};
 
 export type Problem = {
   key: string;
@@ -228,12 +233,9 @@ export function importReviews(handle: string, reviews: Reviews): Promise<void> {
   return send("POST", `${userUrl(handle)}/revisit/import`, reviews);
 }
 
-export async function recordProgram(
-  handle: string,
-  code: string,
-  input: string,
-): Promise<Recording> {
-  return (await sendJson("POST", `${userUrl(handle)}/visualizer`, { code, input })).json();
+/** Works without signing in. */
+export async function recordProgram(code: string, input: string): Promise<Recording> {
+  return (await sendJson("POST", "/api/visualizer", { code, input })).json();
 }
 
 export function fetchMe(): Promise<Me> {

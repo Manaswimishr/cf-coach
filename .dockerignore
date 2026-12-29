@@ -1,0 +1,9 @@
+# The backend image needs these folders and nothing else. Above all, never .env.
+*
+!backend
+!ml
+!scripts
+**/.venv
+**/__pycache__
+**/.pytest_cache
+backend/tests

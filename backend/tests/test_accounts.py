@@ -27,9 +27,11 @@ from app.models import (
     LoginSession,
     Problem,
     RevisitSkip,
+    SavedRecommendation,
     Submission,
     User,
 )
+from app.models.base import Base
 from app.services.accounts import hash_token
 from app.services.user_history import save_user_history
 
@@ -158,7 +160,7 @@ def count(engine, model):
 @pytest.mark.parametrize(("provider", "name"), [("google", "Asha"), ("github", "asha")])
 def test_sign_in_and_out(browser, engine, provider, name):
     assert browser.get("/me").json() == {
-        "account": None, "providers": ["google", "github"], "verify_with_codeforces": False,
+        "account": None, "providers": ["google", "github"], "verify_with_codeforces": False, "visualizer": True,
     }  # fmt: skip
     assert result(go_through(browser, provider)) == "ok"
     assert account_of(browser) == {
@@ -385,10 +387,26 @@ def test_deleting_an_account_deletes_everything_private(browser, codeforces, eng
     go_through(browser)
     verify(browser, codeforces, 101)
     browser.put("/users/owner/revisit/10-A/skip")
+    browser.post("/users/owner/revisit/10-A/done")
     begin(browser)
+    with Session(engine) as session, session.begin():
+        claim_id = session.scalar(select(HandleClaim.id))
+        problem_id = session.scalar(select(Problem.id).limit(1))
+        session.add(SavedRecommendation(claim_id=claim_id, shown_on=datetime.now(UTC).date(),
+                                        tab="for_you", position=1, problem_id=problem_id,
+                                        reason=""))  # fmt: skip
+
+    # Every table that is not a copy of public Codeforces data. A new table is checked too.
+    public = {"users", "problems", "submissions", "rating_changes", "api_rate_limit"}
+    private = [table for table in Base.metadata.sorted_tables if table.name not in public]
+
+    def rows():
+        with Session(engine) as session:
+            return {t.name: session.scalar(select(func.count()).select_from(t)) for t in private}
+
+    assert len(private) >= 8 and all(rows().values()), rows()
     assert browser.delete("/me").status_code == 204
-    for model in (Account, Identity, LoginSession, HandleClaim, HandleProof, RevisitSkip):
-        assert count(engine, model) == 0
+    assert not any(rows().values()), rows()
     assert account_of(browser) is None
 
 

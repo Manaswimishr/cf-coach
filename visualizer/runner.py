@@ -1,7 +1,7 @@
 """The first program inside the container: compile, record, print one JSON answer.
 
 It reads {"code": ..., "input": ...} from standard input. The limits here are for good messages.
-The limits that protect the computer are in backend/app/services/sandbox.py, outside the container,
+The limits that protect the computer are in runner/sandbox.py, outside the container,
 because the user's program could attack everything in here.
 """
 

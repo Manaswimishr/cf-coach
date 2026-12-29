@@ -1018,3 +1018,22 @@ table.grid {
 footer {
   margin: 1.5rem 0 0.5rem;
 }
+
+/* Privacy page */
+.privacy {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 44rem;
+}
+
+.privacy h3 {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+}
+
+.privacy ul {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}

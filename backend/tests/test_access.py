@@ -28,6 +28,7 @@ PUBLIC = {
     ("get", "/me"),  # says only "not signed in"
     ("get", "/auth/{provider}/login"),
     ("get", "/auth/{provider}/callback"),
+    ("post", "/visualizer"),  # strangers may run code: see test_visualizer_api.py
     ("get", "/auth/codeforces/callback"),  # refuses if nobody is signed in
     ("post", "/auth/logout"),
 }
@@ -80,7 +81,7 @@ def ask(api, method, path, handle="owner"):
 def test_the_lists_are_complete():
     assert PUBLIC | ANY_ACCOUNT <= ALL  # no typing mistakes
     private = {path.removeprefix("/users/{handle}/") for _, path in OWNER_ONLY}
-    assert {"topics", "activity", "details", "recommendations", "revisit", "visualizer"} <= private
+    assert {"topics", "activity", "details", "recommendations", "revisit"} <= private
 
 
 @pytest.mark.parametrize(("method", "path"), OWNER_ONLY)
@@ -120,6 +121,11 @@ def test_public_answers_contain_nothing_private(api, engine):
     }  # fmt: skip
     assert set(schemas["BreakdownResponse"]["properties"]) == {"solved_by_rating", "solved_unrated"}
     assert api.get("/me").json()["account"] is None
+
+
+def test_the_api_documentation_is_hidden(api):
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert api.get(path).status_code == 404
 
 
 def test_an_expired_session_is_refused(api, engine):

@@ -3,6 +3,7 @@ import { AccountBar } from "./AccountBar";
 import { ActivityCard } from "./ActivityCard";
 import { ApiError, fetchMe, fetchProfile, type Me, type Profile } from "./api";
 import { DifficultyChart } from "./DifficultyChart";
+import { Privacy } from "./Privacy";
 import { PrivatePart } from "./PrivatePart";
 import { RatingChart } from "./RatingChart";
 import { Recommendations } from "./Recommendations";
@@ -23,10 +24,13 @@ type State =
   // list of problems to start with.
   | { kind: "error"; message: string; empty: string | null };
 
-type Page = "profile" | "visualizer";
+type Page = "profile" | "visualizer" | "privacy";
 
 /** The page is in the address, so that a reload and the Back button work. */
-const readPage = (): Page => (window.location.hash === "#visualizer" ? "visualizer" : "profile");
+function readPage(): Page {
+  const name = window.location.hash.slice(1);
+  return name === "visualizer" || name === "privacy" ? name : "profile";
+}
 
 // Read once, when the page opens.
 const arrival = takeSignInResult();
@@ -153,6 +157,7 @@ export default function App() {
         <div hidden={page !== "visualizer"}>
           <VisualizerPage me={me} opened={page === "visualizer"} />
         </div>
+        {page === "privacy" && <Privacy />}
         <div hidden={page !== "profile"}>
           {remembered !== "" && (
             <p className="remembered">
@@ -167,8 +172,9 @@ export default function App() {
               <div className="message">
                 <h2>See where your practice stands</h2>
                 <p>
-                  Enter a Codeforces handle to see its rating history and solved problems. Sign in and
-                  verify your own handle to get recommendations, focus areas and a revisit list.
+                  Enter a Codeforces handle to see its rating history and solved problems, or watch your
+                  C++ code run in the <a href="#visualizer">visualizer</a>. To get recommendations for
+                  your Codeforces handle, sign in here and verify that the handle is yours.
                 </p>
                 {me?.account === null && <SignInLinks providers={me.providers} />}
               </div>
@@ -208,23 +214,20 @@ export default function App() {
   );
 }
 
-/** The visualizer, or why the visitor cannot use it. The backend checks the same again. */
+/** The visualizer is for everybody. It starts loading when it is opened for the first time. */
 function VisualizerPage({ me, opened }: { me: Me | null; opened: boolean }) {
   const [wasOpened, setWasOpened] = useState(opened);
   if (opened && !wasOpened) setWasOpened(true);
-  const handle = me?.account?.handle;
-  if (me === null || !wasOpened) return null;
-  if (handle) return <Visualizer key={handle} handle={handle} />;
-  return (
-    <div className="message">
-      <h2>Watch your C++ code run, line by line</h2>
-      <p>
-        The visualizer is for signed-in users with a verified Codeforces handle.{" "}
-        {me.account !== null && "Open the profile of your handle and verify it there."}
-      </p>
-      {me.account === null && <SignInLinks providers={me.providers} />}
-    </div>
-  );
+  if (!wasOpened) return null;
+  if (me?.visualizer === false) {
+    return (
+      <div className="message">
+        <h2>The visualizer is switched off at the moment</h2>
+        <p>Everything else works. Please come back later.</p>
+      </div>
+    );
+  }
+  return <Visualizer />;
 }
 
 type DashboardProps = { profile: Profile; me: Me; onChange: () => void };

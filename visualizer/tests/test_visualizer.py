@@ -12,13 +12,21 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
+for folder in ("backend", "runner"):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / folder))
 
-from app.services import sandbox  # noqa: E402
-from app.services.sandbox import SandboxError, TooLarge, run_code  # noqa: E402
+import sandbox  # noqa: E402
+from app.services.recording import Recording  # noqa: E402
+from sandbox import SandboxError, TooLarge  # noqa: E402
 
 START = "#include <bits/stdc++.h>\n#include <unistd.h>\nusing namespace std;\n"
+
+
+def run_code(code, program_input=""):
+    """Run it as the server does: the runner starts the container, the backend checks the answer."""
+    return Recording.model_validate_json(sandbox.run_code(code, program_input))
 
 
 def run_main(body, program_input="", before=""):
@@ -384,8 +392,11 @@ def test_endless_processes_are_stopped():
         'int n = 0;\nfor (int i = 0; i < 300; i++) {\npid_t p = fork();\n'
         'if (p == 0) { sleep(20); _exit(0); }\nif (p < 0) break;\nn++;\n}\ncout << n << endl;'
     )
-    assert result["status"] == "finished"
-    assert int(result["output"].split()[-1]) < 64
+    if result["status"] == "tracer_error":  # gVisor: the whole container was stopped
+        assert "too many processes" in result["message"]
+    else:
+        assert result["status"] == "finished"
+        assert int(result["output"].split()[-1]) < 64
 
 
 def test_a_program_that_attacks_the_recording_only_hurts_itself(monkeypatch):
@@ -405,7 +416,7 @@ def test_an_invented_recording_is_refused():
     # This program answers in the place of our script and ends the container.
     invented = '{\\"status\\": \\"finished\\", \\"steps\\": \\"many\\"}'
     body = f'FILE* f = fopen("/proc/1/fd/1", "w");\nfputs("{invented}", f);\nfclose(f);'
-    with pytest.raises(SandboxError, match="not a recording"):
+    with pytest.raises(ValidationError):
         run_main(body)
 
 

@@ -1,0 +1,29 @@
+# What is different on a server. deploy/setup_server.sh writes COMPOSE_FILE into .env, so that every
+# docker compose command there reads both files.
+
+services:
+  db:
+    restart: unless-stopped
+    ports: !reset []
+
+  runner:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      # gVisor. Without it, no container starts, so strangers' code never runs less protected.
+      SANDBOX_RUNTIME: runsc
+
+  backend:
+    restart: unless-stopped
+
+  web:
+    restart: unless-stopped
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data # the certificates
+
+volumes:
+  caddy_data:

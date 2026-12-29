@@ -33,7 +33,7 @@ export function takeSignInResult(): { message: string; handle: string } {
 /** Normal links and not fetch(), because the whole page has to go to Google or GitHub. */
 export function SignInLinks({ providers }: { providers: Provider[] }) {
   if (providers.length === 0) {
-    return <p className="muted">Sign-in is not set up here yet. See docs/oauth-setup.md.</p>;
+    return <p className="muted">Sign-in is not set up on this website yet.</p>;
   }
   return (
     <div className="actions">

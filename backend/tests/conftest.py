@@ -14,6 +14,7 @@ from alembic.config import Config
 from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.orm import Session
 
+from app.api import limits
 from app.config import Settings
 from app.models import Account, HandleClaim, User
 from app.services.accounts import start_session
@@ -58,6 +59,13 @@ def engine(test_engine):
         )
         connection.execute(text("UPDATE api_rate_limit SET next_request_at = now()"))
     return test_engine
+
+
+@pytest.fixture(autouse=True)
+def empty_limits():
+    """Every test starts as a visitor who has not used anything yet."""
+    for limit in (limits.RUNS, limits.LOOKUPS, limits.PROOFS):
+        limit.uses.clear()
 
 
 @pytest.fixture

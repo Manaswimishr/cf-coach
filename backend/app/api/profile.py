@@ -4,6 +4,7 @@ Public: rating, rating history and solved counts. Everything else is on the `pri
 """
 
 from collections import Counter
+from contextlib import AbstractContextManager
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from statistics import mean
@@ -16,6 +17,7 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from app.api.access import require_owner
+from app.api.limits import lookup_guard
 from app.codeforces.client import CodeforcesClient
 from app.codeforces.rate_limiter import RateLimiter
 from app.db import get_engine, get_session
@@ -118,9 +120,10 @@ def get_stored_user(
     engine: Engine = Depends(get_engine),
     client: CodeforcesClient = Depends(get_client),
     session: Session = Depends(get_session),
+    guard: AbstractContextManager = Depends(lookup_guard),
 ) -> User:
     """The user, with data that is less than 24 hours old."""
-    return session.get_one(User, get_user_id(engine, client, handle))
+    return session.get_one(User, get_user_id(engine, client, handle, guard))
 
 
 def get_profile_user(

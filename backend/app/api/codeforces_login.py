@@ -5,6 +5,7 @@ This is not a way to sign in. Somebody who is already signed in connects their h
 
 import logging
 import secrets
+from contextlib import AbstractContextManager
 
 import httpx2
 from fastapi import APIRouter, Depends, Request
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.api.access import Refused, find_account, get_settings, require_account
 from app.api.auth import back_to_app, callback_url, get_http, set_cookie
+from app.api.limits import PROOFS, lookup_guard
 from app.api.profile import get_client
 from app.codeforces.client import CodeforcesClient, CodeforcesError
 from app.codeforces.rate_limiter import RateLimiter
@@ -66,6 +68,7 @@ def callback(
     http: httpx2.Client = Depends(get_http),
     client: CodeforcesClient = Depends(get_client),
     rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    guard: AbstractContextManager = Depends(lookup_guard),
 ) -> RedirectResponse:
     """Codeforces sends the browser here. Every answer leads back to the page."""
     flow = request.cookies.get(VERIFY_COOKIE, "").split("|")
@@ -86,13 +89,14 @@ def callback(
     credentials = settings.oauth_credentials("codeforces")
     if credentials is None:
         return back("verify_failed")
+    PROOFS.take(account_id)
     try:
         rate_limiter.wait()  # this request counts towards the limit too
         handle = fetch_handle(http, *credentials, callback_url(settings, "codeforces"), code)
         if handle.lower() != wanted.lower():
             # Connecting the other handle would replace the current one without being asked to.
             return back("other_handle")
-        user_id = get_user_id(engine, client, handle)
+        user_id = get_user_id(engine, client, handle, guard)
     except (SignInFailed, CodeforcesError) as problem:
         logger.error("Verify with Codeforces failed: %s", problem)
         return back("verify_failed")
