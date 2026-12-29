@@ -354,8 +354,11 @@ def test_every_way_to_end(body, status, message):
     result = run_main(body)
     assert result["status"] == status, result["message"]
     assert message in result["message"]
-    if status not in ("compile_error", "finished"):
-        assert result["steps"]  # everything until the problem is kept
+    # Everything until the problem is kept. One exception: in gVisor, too much memory can end the whole
+    # container, and the recording with it.
+    lost = status == "memory_limit" and os.environ.get("SANDBOX_RUNTIME") == "runsc"
+    if status not in ("compile_error", "finished") and not lost:
+        assert result["steps"]
 
 
 def test_other_compiler_problems():

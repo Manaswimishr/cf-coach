@@ -650,6 +650,8 @@ For each choice: what, why, and why not the main alternative.
   version 1.
 - **Why gVisor:** the largest risk is a hole in the Linux kernel. With gVisor, the program does not talk to that kernel
   directly. Rootless Docker still uses it, and only makes the user less powerful after an escape.
+- **The price:** runs take about twice as long. If a program uses too much memory or starts too many processes, the whole
+  container can end, so the page shows the reason but no steps.
 - **What stays:** a hole in gVisor. `docs/deployment.md` describes this risk, so the server starts with the visualizer
   switched off.
 - **Without gVisor nothing runs on the server.** The runner names the runtime, and Docker refuses an unknown one.
