@@ -1,6 +1,6 @@
 # Phase 7: recursion, trees and graphs
 
-**Status:** steps 1 to 3 of 4 are done: recursion, linked lists and trees, graphs. The interview questions follow.
+**Status:** done. The visualizer draws recursion, linked lists, trees and graphs.
 
 ## Step 1: recursion
 
@@ -135,21 +135,83 @@ in memory with those of the last time, and uses the old texts again if they are 
 - Inside a lambda, variables of `main` that it does not use were shown with garbage.
 - Lambdas and `std::function` variables showed their inside. Now they are "a function".
 
+## Step 4: tests
+
+| Tests | What they check | Run with |
+|---|---|---|
+| `visualizer/tests` | real C++ programs in the real container, all examples | `python -m pytest visualizer/tests` |
+| `frontend/tests` | the rules: what is drawn where | `npm test --prefix frontend` |
+| `backend/tests` | the endpoint, who may use it, wrong recordings | `pytest` in `backend` |
+
+Most frontend tests use small recordings that we wrote by hand. They would still pass if the recorder changed its format. So
+`frontend/tests/real` has one program and its real recording. The visualizer tests check that the recorder still
+makes exactly this recording, and the frontend tests draw it. So both sides are held to the same file. This is called a contract
+test. After a wanted change, make the file again with `python visualizer/tests/test_visualizer.py`.
+
+We also ran 11 typical contest programs. They showed two gaps, which are closed now:
+
+- **Classes:** inside a function of a class, its fields (`adj`, `parent`) are now variables like all others. Before,
+  they were hidden in the text of `this`, and nothing was drawn.
+- **`#define pb push_back`:** a line such as `adj[a].pb(b)` was not recognised as one that fills the list.
+
 ## Limits
 
-- Graphs: at most 20 nodes, with numbers up to 20. The page says so if there are more.
-- An adjacency matrix (`int adj[5][5]`), `map` and `set` as lists, and lists of edges stay as they are, without a graph.
-- In pairs, the first number is the node and the second one the weight. `{weight, node}` gives a wrong or no graph.
-- In a graph that counts from 0, node 0 is missing if it has no edges.
-- Many steps with several global arrays of 200005 can reach the 2 MB limit of the recording. Smaller arrays help.
+**Recursion**
+
+- More than 60 calls: no tree, only the stack. `fib(5)` has 15 calls, `fib(10)` has 177.
+- Hundreds of open calls are slow to record, because GDB walks through all of them at every step. 500 calls inside each other took
+  6 seconds in our test.
+- A deep stack shows the newest nine calls and `main`.
+- Results are shown for numbers, `bool`, characters and enums, and as a number for nodes. For all others, we show nothing and
+  do not guess.
+- Arrays from `new int[n]`: C++ does not store the length where we could read it, so the address is shown.
+- An inner call that runs on one line with other calls has fewer steps.
+- Constructors on one line are stepped over, because they only fill in the fields.
+
+**Linked lists and trees**
+
 - At most 50 nodes per step. The page says so if there are more.
 - A pointer that was never set, or whose node was deleted, can show a node with nonsense values. If the
   memory cannot be read, the node shows "?". C++ does not tell us which pointers are valid.
 - Trees that are stored in arrays (`tree[2 * i]`, `parent[v]`) are still shown as arrays.
-- Constructors on one line are stepped over, because they only fill in the fields.
 
-- More than 60 calls: no tree, only the stack. `fib(5)` has 15 calls, `fib(10)` has 177.
-- A deep stack shows the newest nine calls and `main`.
-- Results are shown for numbers, `bool`, characters and enums. For all others, we show nothing and do not guess.
-- Arrays from `new int[n]`: C++ does not store the length where we could read it, so the address is shown.
-- An inner call that runs on one line with other calls has fewer steps.
+**Graphs**
+
+- At most 20 nodes, with numbers up to 20. The page says so if there are more.
+- An adjacency matrix (`int adj[5][5]`), `map` and `set` as lists, and lists of edges stay as they are, without a graph.
+- In pairs, the first number is the node and the second one the weight. `{weight, node}` gives a wrong or no graph.
+- In a graph that counts from 0, node 0 is missing if it has no edges.
+- Many steps with several global arrays of 200005 can reach the 2 MB limit of the recording. Smaller arrays help.
+
+## Interview questions
+
+**1. How do you know when a recursive call starts and ends?**
+Start: GDB stops in a frame (the place of a call on the stack) that we have not seen yet. End: for each call we set a
+`FinishBreakpoint` at the address where its caller continues. GDB stops there and tells us the returned value.
+Comparing only the depth of the stack is not enough: in `fib(1) + fib(0)`, both calls have the same depth and can even use
+the same memory. Each call is stored with the number of its caller, and that is all we need to draw the call tree.
+
+**2. How do you draw a linked structure without going around in circles?**
+It is a breadth-first search through the memory of the program. We start at the pointer variables, read the struct there, and
+follow its pointers. A set of addresses that we have seen ends every circle, and there is a limit of 50 nodes.
+Every address gets a small number, so the page never needs addresses. To save space, a step stores only nodes that
+are new or have changed, and the page puts them together.
+
+**3. How does the page decide between a list, a tree and a graph?**
+For pointers: if every node has at most one pointer forward, it is a list. Everything else is drawn as a tree, and a
+second way to a node becomes a dashed line. `prev` and `parent` are recognised by their names, because their type is the
+same as that of `next`. For adjacency lists: every number must be a possible node, and then the name decides,
+such as `adj` or `g`. That is a guess, so there is a button to change it.
+
+**4. How do you place the nodes, and why no library?**
+Tree: each leaf gets the next free column, and every parent is in the middle above its children. That takes O(n).
+Graph: depth-first search finds the connected parts. A part with n nodes and n - 1 edges is a tree, any other goes on a circle.
+On a circle, no three nodes are on one line, so no edge runs through another node. The places are computed once from the
+edges of the whole run, so nothing moves during the replay. For at most 20 nodes this is enough, and I can explain every line.
+A library would be better for large graphs.
+
+**5. What made the recorder slow, and how did you find it?**
+A graph program with global arrays needed 4.6 seconds, close to our limit of 10. I did not guess but ran Python's
+profiler, `cProfile`, inside GDB. Nearly all of the time was spent turning the same numbers into texts at every step. Now we compare
+the bytes in memory with those of the last time and use the old texts if they are equal. That took 1.2 seconds. It is only
+allowed for plain numbers: a `string` contains an address, so its bytes can stay the same while its text changes.

@@ -141,8 +141,11 @@ const isMarkerName = (name: string) => /vis|seen|used|done|mark/i.test(name);
 
 const namesIn = (uses: IndexUse[]) => [...new Set(uses.map((use) => use.index))];
 
-/** Before "cin >> u; adj[u].push_back(v);" has run, u is garbage. */
-const FILLS_A_LIST = />>|\b(push_back|emplace_back|insert|clear|resize|assign)\b/;
+/**
+ * "adj[u].push_back(v)", also with "#define pb push_back": every function that does not only read.
+ * And before "cin >> u >> v" has run, u is garbage.
+ */
+const FILLS_A_LIST = />>|\]\s*\.\s*(?!(?:size|empty|r?begin|r?end|front|back|at)\b)\w+\s*\(/;
 
 /** The nodes whose list the program looks at, in this order. `lookupsOfLine`: u for a line with adj[u]. */
 function visitedNodes(steps: Step[], lookupsOfLine: string[][]): number[] {

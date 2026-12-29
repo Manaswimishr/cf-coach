@@ -14,8 +14,7 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 5: Recommendations in the app
 - [x] Phase 5.5: User accounts (real Google and GitHub sign-in is checked on the user's machine)
 - [x] Phase 6: Visualizer core
-- [ ] Phase 7: in progress. Steps 1 (recursion), 2 (linked lists and trees) and 3 (graphs) of 4 are done.
-  Next is step 4 (tests, docs with 5 interview questions), only after the user says continue.
+- [x] Phase 7: Visualizer advanced (recursion, linked lists and trees, graphs)
 - [ ] Phase 8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
@@ -310,13 +309,16 @@ Decided and built:
 - Step 2, built: `visualizer/nodes.py` follows pointers (`#3` = node 3), at most 50 nodes. A step stores only new and changed
   nodes. `nodes.ts` decides, `NodeDrawing.tsx` draws: lists as rows, everything else as a tree with dashed extra lines.
   Both files must keep the same limit and the same order (running call first, then from `main` on, level by level).
-- Step 3, built: `graph.ts` decides, `GraphDrawing.tsx` draws, the recording has no new fields. Adjacency lists, with weights for pairs. `adj[u]` marks node u, arrays with the same index (`visited[u]`,
-  `dist[u]`) are shown next to the nodes. Guess grid or graph from the name, plus a Grid / Graph button. At most 20
+- Step 3, built: `graph.ts` decides, `GraphDrawing.tsx` draws, the recording has no new fields.
+  Adjacency lists, with weights for pairs. `adj[u]` marks node u, arrays with the same index (`visited[u]`, `dist[u]`) are
+  shown next to the nodes. Guess grid or graph from the name, plus a Grid / Graph button. At most 20
   nodes. Nodes do not move during the replay. Decided by the user:
   1. Global declarations such as `vector<int> adj[200005]` and `visited[]` must work, showing only the nodes that are
      really used.
   2. In graphs that count from 1, node 0 is not drawn if it has no edges.
   3. Arrows for edges in one direction, plain lines if both directions exist.
+- Step 4, built: in functions of a class, its fields are variables. `frontend/tests/real` has one real recording, which both
+  the visualizer tests and `npm test` use. After a wanted change of the recorder: `python visualizer/tests/test_visualizer.py`.
 
 ## How to work
 

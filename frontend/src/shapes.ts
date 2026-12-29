@@ -154,7 +154,8 @@ export function readable(text: string): string {
   if (/^-?\d+\.\d+(e[+-]\d+)?$/.test(text)) return String(Number(text)); // 0.10000000000000001
   let short = text
     .replace(/^-?\d+ (?='[\s\S]*'$)/, "") // 120 'x'
-    .replace(/^std::\w+(?: with \d+ elements?)? = (?=\{)/, ""); // std::map with 1 element = {...}
+    .replace("{<No data fields>}", "{}")
+    .replace(/^std::(?:__cxx11::)?\w+(?: with \d+ elements?)? = (?=\{)/, ""); // std::map with 1 element = {...}
   let longer;
   do {
     longer = short;

@@ -614,3 +614,14 @@ For each choice: what, why, and why not the main alternative.
 ### Unchanged arrays are recognised by their bytes
 - **Why:** reading 400 bytes is much faster than making 100 texts. Only for numbers and pairs of numbers: a `string` or a
   `vector` contains an address, so its bytes can be the same while its content changes.
+
+### Fields of a class are shown as variables
+- **Why:** the code says `adj[u]` and not `this->adj[u]`. So all rules for arrays and graphs work inside a class without a change.
+- **A local variable with the same name wins,** as in C++. On the first line of a constructor there are no fields yet,
+  because they still contain garbage.
+- **Except for nodes:** in a function of a linked node, `this` stays an arrow to the node.
+
+### One real recording shared by the recorder and the page (contract test)
+- **Why:** the two sides are tested separately, in Python and in JavaScript. A shared file notices if one side changes alone.
+- **Why not a test of the whole page in a browser:** it needs Docker, a database, a login and a browser package. That was checked by
+  hand. It can be added in Phase 8.

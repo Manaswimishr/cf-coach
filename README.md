@@ -3,8 +3,8 @@
 A Codeforces practice coach. Enter a handle to see your focus areas and strengths, and get problem
 recommendations. A visualizer replays C++ code line by line.
 
-**Status:** Phases 0 to 6 are done: setup, data collection, profile page, dashboard, models,
-recommendations, user accounts and the visualizer core. See [CLAUDE.md](CLAUDE.md) for the full plan.
+**Status:** Phases 0 to 7 are done: setup, data collection, profile page, dashboard, models,
+recommendations, user accounts and the visualizer. See [CLAUDE.md](CLAUDE.md) for the full plan.
 
 **New computer with nothing installed?** Follow [docs/setup-guide.md](docs/setup-guide.md) instead
 of this page. It goes step by step, with a check after each step.
@@ -204,7 +204,7 @@ npm test --prefix frontend
 ```
 
 The visualizer has its own tests. They need its Docker image (see below), but no database. They run real
-C++ programs and take about two minutes. From the repo root:
+C++ programs and take about three minutes. From the repo root:
 
 ```bash
 python -m pytest visualizer/tests

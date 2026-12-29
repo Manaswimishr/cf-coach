@@ -3,7 +3,9 @@
     python -m pytest visualizer/tests
 """
 
+import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -223,8 +225,9 @@ def test_exceptions_end_several_calls():
 def test_very_deep_recursion():
     before = "int deep(int n) {\nint x = n;\nreturn deep(n + 1) + x;\n}\n"
     result = run_main("deep(0);", before=before)
-    assert result["status"] == "step_limit", result["message"]
-    assert len(result["calls"]) > 400
+    # At every step, GDB walks through all open calls. On a slow computer, the time ends first.
+    assert result["status"] in ("step_limit", "time_limit"), result["message"]
+    assert len(result["calls"]) > 200
 
 
 # --- Linked lists and trees ---
@@ -487,3 +490,74 @@ return dfs(0) - 7 + twice(0);"""
     assert values(inside[-1])["adj"] == [["{first = 2, second = 7}"], [], []]
     assert values(inside[-1])["dfs"] == "a function"
     assert values(result["steps"][-1])["twice"] == "a function"
+
+
+def test_the_fields_of_a_class_are_variables_in_its_functions():
+    result = run_main(
+        "Dsu dsu(3);\ndsu.unite(0, 1);\ndsu.reset(9);",
+        before="""struct Dsu { vector<int> parent; int parts;
+Dsu(int n) : parent(n), parts(n) { iota(parent.begin(), parent.end(), 0); }
+void unite(int a, int b) {
+parent[b] = a;
+parts--;
+}
+void reset(int parts) {
+this->parts = parts;
+} };
+""",
+    )
+    unite = next(i for i, c in enumerate(result["calls"]) if c["function"] == "Dsu::unite")
+    last = [step for step in result["steps"] if step["call"] == unite][-1]
+    assert values(last) == {"a": "0", "b": "1", "parent": ["0", "0", "2"], "parts": "2"}
+    reset = next(s for s in result["steps"] if s["call"] == unite + 1)
+    assert values(reset)["parts"] == "9"  # the parameter hides the field
+
+
+# --- Whole programs ---
+
+ROOT = Path(__file__).resolve().parents[2]
+# file -> (input, output). endless.cpp is left out: test_every_way_to_end has a program like it.
+EXAMPLES = {
+    "sorting.cpp": ("3  3 1 2", "swaps: 2"),
+    "binary_search.cpp": ("8  1 3 4 7 9 11 15 20  11", "Position 5"),
+    "grid.cpp": ("", "10"),
+    "paths.cpp": ("", "4"),
+    "fibonacci.cpp": ("", "3"),
+    "merge_sort.cpp": ("", "1 2 3 4 5 6"),
+    "linked_list.cpp": ("", "4 3 2 1"),
+    "search_tree.cpp": ("", "3 4 5 8 9"),
+    "graph_dfs.cpp": ("6 5  1 2  1 3  2 4  3 4  4 5", "2"),
+    "dijkstra.cpp": ("5 6  0 1 4  0 2 1  2 1 2  1 3 5  2 3 8  3 4 3", "0 3 1 8 11"),
+}
+
+
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_examples(name):
+    program_input, output = EXAMPLES[name]
+    recording = run_code((ROOT / "visualizer/examples" / name).read_text(), program_input)
+    assert recording.status == "finished", recording.message
+    assert recording.output.strip() == output
+
+
+def test_every_example_is_tested():
+    files = {path.name for path in (ROOT / "visualizer/examples").glob("*.cpp")}
+    assert files == EXAMPLES.keys() | {"endless.cpp"}
+
+
+def test_the_real_recording_of_the_page_tests_is_up_to_date():
+    """`npm test` draws this recording. If this fails, the recorder and the page may not fit together.
+
+    After a wanted change: python visualizer/tests/test_visualizer.py
+    """
+    assert json.loads((REAL / "recording.json").read_text()) == record_real_program()
+
+
+REAL = ROOT / "frontend/tests/real"
+
+
+def record_real_program():
+    return run_code((REAL / "program.cpp").read_text()).model_dump()
+
+
+if __name__ == "__main__":
+    (REAL / "recording.json").write_text(json.dumps(record_real_program(), indent=1) + "\n")

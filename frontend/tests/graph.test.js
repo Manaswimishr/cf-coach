@@ -141,3 +141,10 @@ test("a function that does not know the graph shows its last state", () => {
 test("long numbers", () => {
   assert.deepEqual(["12", "2147483647", "123456789"].map(shortNumber), ["12", "∞", "123456…"]);
 });
+
+test("a line that fills the list does not look at it, whatever push_back is called", () => {
+  const adj = variable("adj", list([[], ["2"], ["1"]]), LOCAL);
+  const lookupsOf = (code) => planGraphs(recordingOf([step(1, [adj])]), code)[0].lookups;
+  assert.deepEqual(lookupsOf("adj[a].pb(b);\nadj[i].clear();"), []);
+  assert.deepEqual(lookupsOf("for (int v : adj[u]) {}\nx = adj[w].size();"), ["u", "w"]);
+});

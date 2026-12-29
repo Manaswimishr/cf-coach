@@ -1,0 +1,2480 @@
+{
+ "status": "finished",
+ "message": "The program finished.",
+ "calls": [
+  {
+   "function": "main",
+   "arguments": [],
+   "caller": null,
+   "result": null
+  },
+  {
+   "function": "Graph::Graph",
+   "arguments": [
+    "4"
+   ],
+   "caller": 0,
+   "result": null
+  },
+  {
+   "function": "Graph::add",
+   "arguments": [
+    "1",
+    "2"
+   ],
+   "caller": 0,
+   "result": null
+  },
+  {
+   "function": "Graph::add",
+   "arguments": [
+    "2",
+    "3"
+   ],
+   "caller": 0,
+   "result": null
+  },
+  {
+   "function": "Graph::count",
+   "arguments": [
+    "1"
+   ],
+   "caller": 0,
+   "result": "3"
+  },
+  {
+   "function": "Graph::count",
+   "arguments": [
+    "2"
+   ],
+   "caller": 4,
+   "result": "2"
+  },
+  {
+   "function": "Graph::count",
+   "arguments": [
+    "3"
+   ],
+   "caller": 5,
+   "result": "1"
+  }
+ ],
+ "steps": [
+  {
+   "line": 30,
+   "call": 0,
+   "variables": [],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 31,
+   "call": 0,
+   "variables": [],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 32,
+   "call": 0,
+   "variables": [
+    {
+     "name": "root",
+     "type": "Node *",
+     "scope": "local",
+     "value": "#1"
+    }
+   ],
+   "nodes": [
+    {
+     "number": 1,
+     "type": "Node",
+     "fields": [
+      {
+       "name": "key",
+       "value": "5"
+      },
+      {
+       "name": "left",
+       "value": "nullptr"
+      },
+      {
+       "name": "right",
+       "value": "nullptr"
+      }
+     ]
+    }
+   ],
+   "output_length": 0
+  },
+  {
+   "line": 33,
+   "call": 0,
+   "variables": [
+    {
+     "name": "root",
+     "type": "Node *",
+     "scope": "local",
+     "value": "#1"
+    }
+   ],
+   "nodes": [
+    {
+     "number": 1,
+     "type": "Node",
+     "fields": [
+      {
+       "name": "key",
+       "value": "5"
+      },
+      {
+       "name": "left",
+       "value": "#2"
+      },
+      {
+       "name": "right",
+       "value": "nullptr"
+      }
+     ]
+    },
+    {
+     "number": 2,
+     "type": "Node",
+     "fields": [
+      {
+       "name": "key",
+       "value": "3"
+      },
+      {
+       "name": "left",
+       "value": "nullptr"
+      },
+      {
+       "name": "right",
+       "value": "nullptr"
+      }
+     ]
+    }
+   ],
+   "output_length": 0
+  },
+  {
+   "line": 34,
+   "call": 0,
+   "variables": [
+    {
+     "name": "root",
+     "type": "Node *",
+     "scope": "local",
+     "value": "#1"
+    }
+   ],
+   "nodes": [
+    {
+     "number": 1,
+     "type": "Node",
+     "fields": [
+      {
+       "name": "key",
+       "value": "5"
+      },
+      {
+       "name": "left",
+       "value": "#2"
+      },
+      {
+       "name": "right",
+       "value": "#3"
+      }
+     ]
+    },
+    {
+     "number": 3,
+     "type": "Node",
+     "fields": [
+      {
+       "name": "key",
+       "value": "8"
+      },
+      {
+       "name": "left",
+       "value": "nullptr"
+      },
+      {
+       "name": "right",
+       "value": "nullptr"
+      }
+     ]
+    }
+   ],
+   "output_length": 0
+  },
+  {
+   "line": 14,
+   "call": 1,
+   "variables": [
+    {
+     "name": "n",
+     "type": "int",
+     "scope": "local",
+     "value": "4"
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 15,
+   "call": 1,
+   "variables": [
+    {
+     "name": "n",
+     "type": "int",
+     "scope": "local",
+     "value": "4"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 0,
+        "items": []
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "false",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 35,
+   "call": 0,
+   "variables": [
+    {
+     "name": "root",
+     "type": "Node *",
+     "scope": "local",
+     "value": "#1"
+    },
+    {
+     "name": "graph",
+     "type": "Graph",
+     "scope": "local",
+     "value": "{adj = std::vector of length 4, capacity 4 = {std::vector of length 0, capacity 0, std::vector of length 0, capacity 0, std::vector of length 0, capacity 0, std::vector of length 0, capacity 0}, seen ..."
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 17,
+   "call": 2,
+   "variables": [
+    {
+     "name": "a",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "b",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 0,
+        "items": []
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "false",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 18,
+   "call": 2,
+   "variables": [
+    {
+     "name": "a",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "b",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 0,
+        "items": []
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "false",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 19,
+   "call": 2,
+   "variables": [
+    {
+     "name": "a",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "b",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "1"
+        ]
+       },
+       {
+        "length": 0,
+        "items": []
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "false",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 36,
+   "call": 0,
+   "variables": [
+    {
+     "name": "root",
+     "type": "Node *",
+     "scope": "local",
+     "value": "#1"
+    },
+    {
+     "name": "graph",
+     "type": "Graph",
+     "scope": "local",
+     "value": "{adj = std::vector of length 4, capacity 4 = {std::vector of length 0, capacity 0, std::vector of length 1, capacity 1 = {2}, std::vector of length 1, capacity 1 = {1}, std::vector of length 0, capaci..."
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 17,
+   "call": 3,
+   "variables": [
+    {
+     "name": "a",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "b",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "1"
+        ]
+       },
+       {
+        "length": 0,
+        "items": []
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "false",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 18,
+   "call": 3,
+   "variables": [
+    {
+     "name": "a",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "b",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 0,
+        "items": []
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "false",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 19,
+   "call": 3,
+   "variables": [
+    {
+     "name": "a",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "b",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "false",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 37,
+   "call": 0,
+   "variables": [
+    {
+     "name": "root",
+     "type": "Node *",
+     "scope": "local",
+     "value": "#1"
+    },
+    {
+     "name": "graph",
+     "type": "Graph",
+     "scope": "local",
+     "value": "{adj = std::vector of length 4, capacity 4 = {std::vector of length 0, capacity 0, std::vector of length 1, capacity 1 = {2}, std::vector of length 2, capacity 2 = {1, 3}, std::vector of length 1, cap..."
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 20,
+   "call": 4,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "false",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 21,
+   "call": 4,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "false",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 22,
+   "call": 4,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 23,
+   "call": 4,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 24,
+   "call": 4,
+   "variables": [
+    {
+     "name": "v",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 20,
+   "call": 5,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 21,
+   "call": 5,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "false",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 22,
+   "call": 5,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 23,
+   "call": 5,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 24,
+   "call": 5,
+   "variables": [
+    {
+     "name": "v",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 23,
+   "call": 5,
+   "variables": [
+    {
+     "name": "v",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 24,
+   "call": 5,
+   "variables": [
+    {
+     "name": "v",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 20,
+   "call": 6,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 21,
+   "call": 6,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "false"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 22,
+   "call": 6,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 23,
+   "call": 6,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 24,
+   "call": 6,
+   "variables": [
+    {
+     "name": "v",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 23,
+   "call": 6,
+   "variables": [
+    {
+     "name": "v",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 26,
+   "call": 6,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 27,
+   "call": 6,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 23,
+   "call": 5,
+   "variables": [
+    {
+     "name": "v",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 26,
+   "call": 5,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 27,
+   "call": 5,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 23,
+   "call": 4,
+   "variables": [
+    {
+     "name": "v",
+     "type": "int",
+     "scope": "local",
+     "value": "2"
+    },
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 26,
+   "call": 4,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 27,
+   "call": 4,
+   "variables": [
+    {
+     "name": "u",
+     "type": "int",
+     "scope": "local",
+     "value": "1"
+    },
+    {
+     "name": "sum",
+     "type": "int",
+     "scope": "local",
+     "value": "3"
+    },
+    {
+     "name": "adj",
+     "type": "std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       {
+        "length": 0,
+        "items": []
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       },
+       {
+        "length": 2,
+        "items": [
+         "1",
+         "3"
+        ]
+       },
+       {
+        "length": 1,
+        "items": [
+         "2"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "seen",
+     "type": "std::vector<bool, std::allocator<bool> >",
+     "scope": "local",
+     "value": {
+      "length": 4,
+      "items": [
+       "false",
+       "true",
+       "true",
+       "true"
+      ]
+     }
+    }
+   ],
+   "nodes": [],
+   "output_length": 0
+  },
+  {
+   "line": 38,
+   "call": 0,
+   "variables": [
+    {
+     "name": "root",
+     "type": "Node *",
+     "scope": "local",
+     "value": "#1"
+    },
+    {
+     "name": "graph",
+     "type": "Graph",
+     "scope": "local",
+     "value": "{adj = std::vector of length 4, capacity 4 = {std::vector of length 0, capacity 0, std::vector of length 1, capacity 1 = {2}, std::vector of length 2, capacity 2 = {1, 3}, std::vector of length 1, cap..."
+    }
+   ],
+   "nodes": [],
+   "output_length": 1
+  }
+ ],
+ "output": "3"
+}

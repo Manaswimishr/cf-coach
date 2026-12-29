@@ -15,7 +15,7 @@ import gdb
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # GDB does not do this by itself
 
-from nodes import SIMPLE, NodeReader, item_type  # noqa: E402
+from nodes import SIMPLE, NodeReader, item_type, members  # noqa: E402
 
 SOURCE = "main.cpp"
 MAX_STEPS = 1000
@@ -187,30 +187,45 @@ def key(symbol):
 def read_variables(frame, local_symbols, global_symbols, call):
     variables = []
     names = set()  # an inner variable hides an outer one with the same name
-    for symbol in local_symbols + global_symbols:
-        if symbol.name in names or symbol.name.startswith("__"):  # __ is made by the compiler
-            continue
-        if len(variables) == MAX_VARIABLES:
-            break
-        names.add(symbol.name)
+
+    def add(name, kind, scope, read):
+        if name in names or name.startswith("__") or len(variables) == MAX_VARIABLES:
+            return  # __ is made by the compiler
+        names.add(name)
         try:
-            value = symbol.value(frame)
-            if value.type.strip_typedefs().code == gdb.TYPE_CODE_ARRAY:
-                call.arrays.add(place_of_array(value))
-            elif symbol.is_argument and NODES.text(value) is None:
-                value = array_behind(value, call.arrays) or value
-            value = read_value(value)
+            value = read_value(read())
         except Exception:  # broken data can cause any error in a pretty printer
             value = "?"
-        variables.append(
-            {
-                "name": symbol.name,
-                "type": str(symbol.type),
-                "scope": "global" if symbol in global_symbols else "local",
-                "value": value,
-            }
-        )
+        variables.append({"name": name, "type": str(kind), "scope": scope, "value": value})
+
+    this = None
+    for symbol in local_symbols:
+        if symbol.name == "this" and not is_node_pointer(symbol.value(frame)):
+            this = symbol.value(frame)
+        else:
+            add(symbol.name, symbol.type, "local", lambda s=symbol: value_of(s, frame, call))
+    # In a function of a class, the code says "adj" and not "this->adj". So do we. On the first line
+    # of a constructor, the fields are not filled yet.
+    if this is not None and not is_start_of_constructor(frame):
+        for field in members(this.type.target()):
+            if not field.is_base_class:
+                add(field.name, field.type, "local", lambda f=field: this.dereference()[f])
+    for symbol in global_symbols:
+        add(symbol.name, symbol.type, "global", lambda s=symbol: value_of(s, frame, call))
     return variables
+
+
+def is_node_pointer(value):
+    return (NODES.text(value) or "").startswith("#")
+
+
+def value_of(symbol, frame, call):
+    value = symbol.value(frame)
+    if value.type.strip_typedefs().code == gdb.TYPE_CODE_ARRAY:
+        call.arrays.add(place_of_array(value))
+    elif symbol.is_argument and NODES.text(value) is None:
+        value = array_behind(value, call.arrays) or value
+    return value
 
 
 # --- Arrays as arguments: in void f(int a[]), C++ passes only the address of the first item ---
@@ -299,12 +314,23 @@ def first_line_of_function(frame):
     return gdb.find_pc_line(int(frame.function().value().address)).line
 
 
+def is_constructor(frame):
+    """Also true for a destructor."""
+    return frame.function() is not None and bool(
+        re.search(r"\b(\w+)(<.*>)?::~?\1$", function_name(frame))
+    )
+
+
+def is_start_of_constructor(frame):
+    return is_constructor(frame) and frame.find_sal().line == first_line_of_function(frame)
+
+
 def is_small_constructor(frame):
     """A constructor or destructor on one line, or one that the compiler wrote.
 
     Nobody wants to step into "Node(int k) : key(k) {}", and it would fill the call tree.
     """
-    if frame.function() is None or not re.search(r"\b(\w+)(<.*>)?::~?\1$", function_name(frame)):
+    if not is_constructor(frame):
         return False
     block = frame.block()
     while block.function is None:
