@@ -10,9 +10,9 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
+from app.services.history import DAY, History
 from app.services.recommender import MIN_PROBLEM_AGE
-from features import solve_features
-from history import DAY, History
+from app.services.solve_features import solve_features
 
 SEED = 42
 DAYS_TO_SOLVE = 7

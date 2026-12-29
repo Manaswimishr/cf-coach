@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Problem, RatingChange, Submission, User
 from app.services.bulk import insert_rows
-from features import FEATURES, solve_features
-from history import DAY, NEVER, History, load_history
+from app.services.solve_features import FEATURES, solve_features
+from app.services.history import DAY, NEVER, History, load_history
 from periods import ATTEMPT_TRAINING_START, TEST_START, VALIDATION_END, VALIDATION_START
 
 C1 = int(VALIDATION_START.timestamp())
@@ -77,6 +77,7 @@ def small_history(pairs, ratings, tags, user_count=1):
     names = sorted({tag for problem_tags in tags for tag in problem_tags})
     first_seen = [min([t for p, t in zip(problem, tried) if p == i] or [0]) for i in range(len(tags))]
     return History(
+        user_ids=np.arange(user_count),
         problem_ids=np.arange(len(tags)),
         problem_rating=np.array(ratings, dtype=np.float32),
         listed=np.ones(len(tags), dtype=bool),

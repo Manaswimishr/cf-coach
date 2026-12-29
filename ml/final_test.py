@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import get_engine  # noqa: E402
-from history import DAY, load_history  # noqa: E402
+from app.services.history import DAY, load_history  # noqa: E402
 from periods import (  # noqa: E402
     ATTEMPT_TRAINING_START,
     TEST_END,

@@ -104,14 +104,20 @@ def get_client() -> CodeforcesClient:
     )
 
 
-def get_profile_user(
+def get_stored_user(
     handle: str,
     engine: Engine = Depends(get_engine),
     client: CodeforcesClient = Depends(get_client),
     session: Session = Depends(get_session),
 ) -> User:
-    """Shared by all endpoints: the user, with fresh data and at least one submission."""
-    user = session.get_one(User, get_user_id(engine, client, handle))
+    """The user, with data that is less than 24 hours old."""
+    return session.get_one(User, get_user_id(engine, client, handle))
+
+
+def get_profile_user(
+    user: User = Depends(get_stored_user), session: Session = Depends(get_session)
+) -> User:
+    """The same, for endpoints that need at least one submission."""
     if session.scalar(select(Submission.id).where(Submission.user_id == user.id).limit(1)) is None:
         raise NoSubmissions(f"{user.handle} has no individual submissions yet.")
     return user

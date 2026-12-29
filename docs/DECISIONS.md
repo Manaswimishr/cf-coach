@@ -369,3 +369,43 @@ For each choice: what, why, and why not the main alternative.
 - Many settings are compared on validation, so the best one looks slightly too good. The single test
   run corrects this.
 - The limits of the sample from Phase 3 still apply.
+
+## Phase 5: recommendations in the app
+
+### Evaluation and app share the same code
+- **What:** `history.py` and `features.py` moved from `ml/` to `backend/app/services` (`history.py`,
+  `solve_features.py`). The similarity code is in `similar_users.py`. `ml/` imports them, never the
+  other way round.
+- **Why:** two copies would slowly become different, and the 24.2% would no longer describe the app.
+- **Checked:** the rehearsal of `final_test.py` prints exactly the same report before and after the move.
+
+### Files instead of database tables
+- **What:** `ml/build_recommender.py` writes two files to `data/`. The backend keeps them in memory.
+- **Why not a table:** they are always read as a whole and can be built again at any time. No schema
+  change, and nothing to migrate.
+- **Why not pickle:** loading a pickle file can run code, and it can break with another library version.
+  NumPy arrays and XGBoost's own JSON format have neither problem.
+- **The data ends at the last midnight UTC before the first sampled user was collected.** Later days are
+  complete for some users only.
+
+### Focus areas and Stretch use the same scores
+- **Why:** one method to explain. **Not evaluated**, and the docs say so.
+- **Why no problem is shown twice:** 30 different problems are more useful than repeated ones.
+
+### Fallback below 10 tried problems
+- **Why 10:** a judgement, not a measurement. With one or two shared problems, "similar" means little.
+
+### Reasons are counted, not invented
+- **What:** "Tried recently by 6 of the 50 users most similar to you". If none of them tried it, the
+  reason is "Popular at this level", because then popularity decided.
+
+### Solve chance hidden for now
+- **Why:** below 50%, the model said about 38% but 60% were solved (12 of 20). Thresholds are not changed
+  without the user's decision.
+
+### Revisit list: replay instead of stored due dates
+- **What:** the due date is computed from submissions and "Done" clicks each time.
+- **A day apart:** an accepted submission counts as a review only if at least 24 hours have passed since the
+  last attempt or review. Otherwise solving a problem right after failing would count as a review.
+- **"Done" counts only while the problem is due.** So one solve can never count twice.
+- **Why POST for reading:** the browser sends its clicks, which can be too long for a URL.

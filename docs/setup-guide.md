@@ -6,7 +6,8 @@ On macOS or Linux, install the same programs and use the macOS/Linux commands in
 
 You need about 10 GB of free disk space and 8 GB of memory.
 
-**There is no model training yet.** This guide *collects* the data. Training on it is Phase 4.
+This guide *collects* the data. After Part D, `python ml/build_recommender.py` prepares the
+recommendations from it (one to three minutes).
 
 ---
 
@@ -152,7 +153,7 @@ alembic upgrade head
 **Check 1:** the prompt starts with `(.venv)`. You need this in every new terminal that runs Python;
 if it is missing, run the `Activate.ps1` line again from `backend`.
 
-**Check 2:** the tests end with `139 passed`:
+**Check 2:** the tests end with `184 passed`:
 
 ```powershell
 pytest
@@ -315,6 +316,7 @@ stop the database safely, use `docker compose stop`.
 | "Lost the database" | check that `docker compose ps` says `healthy`, then run the same command again |
 | "XGBoost Library (xgboost.dll) could not be loaded" | install the Microsoft Visual C++ Redistributable (x64) from Microsoft's website, then open a new terminal |
 | "No module named ..." although you installed it | `pip` belongs to another Python. Use `python -m pip install -r backend/requirements-dev.txt`, which always installs for the `python` you run |
+| "Recommendations are not prepared yet" on the page | run `python ml/build_recommender.py` from the repo root |
 | "Stopped after several failures in a row" | Codeforces or your internet is down; wait, then use `--retry-failed` |
 | "PermissionError ... twin_pairs" | the file is open in Excel; close it and run `python scripts/link_twins.py` |
 | "Call limit exceeded" sometimes | normal, it retries by itself; if constant, check that no second copy is running |

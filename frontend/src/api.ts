@@ -1,3 +1,5 @@
+import type { Reviews } from "./reviews";
+
 export type Health = {
   status: "ok" | "unavailable";
   database: "ok" | "unavailable";
@@ -59,6 +61,53 @@ export type Profile = {
   breakdown: Breakdown;
 };
 
+export type Problem = {
+  key: string;
+  name: string;
+  rating: number | null;
+  tags: string[];
+  url: string;
+};
+
+export type RecommendationList = {
+  problems: { problem: Problem; reason: string; solve_chance: string | null }[];
+  message: string | null;
+};
+
+export type Recommendations = {
+  data_until: string;
+  note: string | null;
+  for_you: RecommendationList;
+  focus_areas: RecommendationList;
+  stretch: RecommendationList;
+};
+
+export type RevisitItem = {
+  problem: Problem;
+  solved: boolean;
+  failed_attempts: number;
+  last_attempt_at: string;
+  due_at: string;
+};
+
+export type Revisits = {
+  due: RevisitItem[];
+  due_count: number;
+  later_count: number;
+  next_due_at: string | null;
+  skipped: RevisitItem[];
+};
+
+/** An error that the backend explained. The code says which one it is. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | null,
+  ) {
+    super(message);
+  }
+}
+
 /** Throws if the backend itself cannot be reached. */
 export async function fetchHealth(): Promise<Health> {
   const response = await fetch("/api/health");
@@ -84,14 +133,30 @@ export async function fetchProfile(handle: string): Promise<Profile> {
   return { summary, topics, ratingHistory, activity, breakdown };
 }
 
-/** Throws an Error whose message can be shown to the visitor. */
-async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url).catch(() => null);
+export function fetchRecommendations(handle: string): Promise<Recommendations> {
+  return getJson(`/api/users/${encodeURIComponent(handle)}/recommendations`);
+}
+
+/** The backend works out the schedule from the submissions and these clicks. It stores nothing. */
+export function fetchRevisits(handle: string, reviews: Reviews): Promise<Revisits> {
+  return getJson(`/api/users/${encodeURIComponent(handle)}/revisit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(reviews),
+  });
+}
+
+/** Throws an ApiError whose message can be shown to the visitor. */
+async function getJson<T>(url: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(url, options).catch(() => null);
   if (response?.ok) {
     return response.json();
   }
   // Our backend explains its errors as {code, message}. Anything else means it is not running
   // or it crashed.
   const body = await response?.json().catch(() => null);
-  throw new Error(body?.message ?? "Something went wrong. Is the backend running?");
+  throw new ApiError(
+    body?.message ?? "Something went wrong. Is the backend running?",
+    body?.code ?? null,
+  );
 }

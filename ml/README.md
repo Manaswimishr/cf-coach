@@ -1,7 +1,7 @@
 # ML
 
-Analysis and evaluation scripts. They read the database on your computer, use no network and change
-nothing. Run them from the repo root with the virtual environment activated and the database running.
+Analysis and evaluation scripts. They read the database on your computer and use no network. They change
+nothing, except that `build_recommender.py` writes two files to `data/`. Run them from the repo root with the virtual environment activated and the database running.
 
 | Command | What it shows |
 |---|---|
@@ -9,6 +9,7 @@ nothing. Run them from the repo root with the virtual environment activated and 
 | `python ml/evaluate.py` | hit rate@10 of the baseline and simpler methods, on the validation period |
 | `python ml/train.py` | Phase 4: AUC of the solve model, hit rate@10 of the ranking methods, ablation |
 | `python ml/final_test.py` | rehearsal of the final comparison with fixed settings, on validation |
+| `python ml/build_recommender.py` | prepares the files that the app needs for recommendations |
 
 The scripts need the packages in `ml/requirements.txt`, which `backend/requirements-dev.txt` includes.
 `evaluate.py` and `train.py` cannot read the test period at all.

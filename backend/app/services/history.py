@@ -25,6 +25,7 @@ DAY = 24 * 60 * 60
 class History:
     """Users and problems are numbered from 0. Times are seconds since 1970."""
 
+    user_ids: np.ndarray  # our database ids, one entry per user
     # One entry per problem
     problem_ids: np.ndarray
     problem_rating: np.ndarray  # NaN when unrated
@@ -55,8 +56,8 @@ class History:
         return slice(self.change_start[user], self.change_start[user + 1])
 
 
-def load_history(session: Session, end: datetime) -> History:
-    """Read sampled users only. Nothing from `end` or later is read."""
+def load_history(session: Session, end: datetime, user_ids: list[int] | None = None) -> History:
+    """Read these users, or all sampled users. Nothing from `end` or later is read."""
     problems = session.execute(
         select(Problem.id, Problem.rating, Problem.in_problemset, Problem.tags).order_by(Problem.id)
     ).all()
@@ -65,11 +66,12 @@ def load_history(session: Session, end: datetime) -> History:
     tag_names = sorted({tag for row in problems for tag in row.tags if not tag.startswith("*")})
     has_tag = np.array([[tag in row.tags for tag in tag_names] for row in problems], dtype=bool)
 
-    user_ids = session.scalars(
-        select(User.id)
-        .where(User.source == "sampled", User.fetch_status == "done")
-        .order_by(User.id)
-    ).all()
+    if user_ids is None:
+        user_ids = session.scalars(
+            select(User.id)
+            .where(User.source == "sampled", User.fetch_status == "done")
+            .order_by(User.id)
+        ).all()
     pair_parts, change_parts = [], []
     for start in range(0, len(user_ids), USERS_PER_QUERY):
         ids = user_ids[start : start + USERS_PER_QUERY]
@@ -87,6 +89,7 @@ def load_history(session: Session, end: datetime) -> History:
     np.minimum.at(first_seen, problem, tried_at)
     users = np.arange(len(user_ids) + 1)
     return History(
+        user_ids=np.array(user_ids),
         problem_ids=problem_ids,
         problem_rating=np.array([row.rating or np.nan for row in problems], dtype=np.float32),
         listed=np.array([row.in_problemset for row in problems]),

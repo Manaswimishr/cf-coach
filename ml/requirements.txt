@@ -1,5 +1,2 @@
-# Only for the scripts in ml/. The app itself does not need these yet.
-numpy>=2.0
+# Extra package for the scripts in ml/. The others are in backend/requirements.txt.
 scikit-learn>=1.5
-scipy>=1.13
-xgboost>=2.1

@@ -1,10 +1,10 @@
 # CF Coach
 
-A Codeforces practice coach. Enter a handle to see your focus areas and strengths, and (in later
-phases) get problem recommendations and a C++ code visualizer.
+A Codeforces practice coach. Enter a handle to see your focus areas and strengths, and get problem
+recommendations. A C++ code visualizer follows in a later phase.
 
-**Status:** Phases 0 (setup), 1 (data collection), 2 (profile page), 2.5 (dashboard) and 3 (baseline
-recommender, not yet shown in the app) are done. See [CLAUDE.md](CLAUDE.md) for the full plan.
+**Status:** Phases 0 to 5 are done: setup, data collection, profile page, dashboard, models and
+recommendations in the app. See [CLAUDE.md](CLAUDE.md) for the full plan.
 
 **New computer with nothing installed?** Follow [docs/setup-guide.md](docs/setup-guide.md) instead
 of this page. It goes step by step, with a check after each step.
@@ -121,6 +121,19 @@ through the database, so both may run at the same time **only if they use the sa
 Never run a second copy of the project with its own database at the same time. That also applies to
 a second computer on the same internet connection.
 
+## Preparing the recommendations
+
+Needs collected data. Run it once from the repo root, with the virtual environment activated, and again
+after collecting new data. The same on Windows. It takes one to three minutes and writes two files to
+`data/`. A running backend uses the new files without a restart:
+
+```bash
+python ml/build_recommender.py
+```
+
+Without it, everything else works, and the recommendation card shows this command. With only a few
+collected users it works too, but the recommendations are poor.
+
 ## Evaluating the recommender and the models
 
 Needs the full data. Run from the repo root, with the virtual environment activated and the database
@@ -173,13 +186,13 @@ npm run build
 | Folder | Contents |
 |---|---|
 | `backend/app/api` | HTTP endpoints |
-| `backend/app/services` | Application logic: sampling, collecting, saving |
+| `backend/app/services` | Application logic: collecting, profile, recommendations, revisit list |
 | `backend/app/models` | Database tables |
 | `backend/app/codeforces` | The Codeforces API client and rate limiter |
 | `backend/alembic` | Database migrations |
 | `frontend` | React app |
 | `scripts` | Command-line scripts |
 | `data` | Generated files, such as the twin list (never committed) |
-| `ml` | Evaluation scripts, later the models |
+| `ml` | Evaluation scripts and the script that prepares the recommendations |
 | `visualizer` | C++ visualizer (from Phase 6) |
 | `docs` | Decisions and a simple explanation of each phase |

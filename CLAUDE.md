@@ -11,8 +11,8 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 2.5: Dashboard
 - [x] Phase 3: Baseline recommender (code done; validation results come from the user's machine)
 - [x] Phase 4: Models (final test done once: similar users 24.2% vs popular in range 13.5%)
-- [ ] Phase 5: Recommendations in the app (plan first, build only after the user's OK)
-- [ ] Phases 6-8, including 5.5: not started. Do NOT build or stub their features early.
+- [x] Phase 5: Recommendations in the app (solve-chance labels built but hidden, the user decides)
+- [ ] Phases 5.5 and 6-8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
 
@@ -55,7 +55,7 @@ The schema and folder structure must let later phases fit without rewrites.
 - No Redis, microservices, Kubernetes, Celery or deep learning.
 
 Layout: `/frontend`, `/backend` (`app/api`, `app/services`, `app/models`, `app/codeforces`),
-`/scripts`, `/ml` (empty until Phase 3), `/visualizer` (empty until Phase 6), `/docs`.
+`/scripts`, `/ml` (evaluation and `build_recommender.py`), `/visualizer` (empty until Phase 6), `/docs`.
 
 ## Data source rules
 
@@ -225,6 +225,24 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
 - For Phase 5 (decided by the user): do not filter by solve probability, it may be shown as a label.
   Focus areas are explanations only and do not change the order.
 - The user's laptop: Windows, 4 logical processors, 7.8 GB RAM, Docker limited to 1.9 GB.
+
+## Phase 5: recommendations in the app
+
+- `python ml/build_recommender.py` writes `data/recommender.npz` and `data/solve_model.json` from
+  sampled users only. Run it again after collecting new data.
+- `/ml` imports from the backend, never the other way round. Shared code: `history.py`,
+  `solve_features.py`, `similar_users.py` in `app/services`. A change there changes the frozen method: the
+  `ml/final_test.py` rehearsal must stay the same.
+- "For you" is the frozen method. "Focus areas" (-100 to +200) and "Stretch" (+100 to +300) use its scores and
+  leave out problems already shown. **Only "For you" has been evaluated.**
+- Fewer than 10 tried problems: popular in range. Unrated: popular problems rated 800-1000. An empty
+  list always has a message saying why.
+- Solve-chance labels never filter or reorder. `SHOW_SOLVE_CHANCE` stays `False` until the user decides:
+  on validation, the band below 50% was far off (20 cases, 60% solved). Never change thresholds without asking.
+- Revisit list: never solved, or 3 or more failed attempts. Due after 3, 7 and 21 days. An accepted
+  submission at least a day after the last attempt or review counts as "Done"; only a failed attempt
+  restarts. One solve never counts twice. Clicks live in localStorage, the backend stores nothing.
+- `/recommendations` and `/revisit` are public until Phase 5.5, then only for the verified owner.
 
 ## Phase 5.5: user accounts (recorded only; do NOT build before Phase 5 is done)
 

@@ -1,9 +1,11 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ActivityCard } from "./ActivityCard";
-import { fetchProfile, type Profile } from "./api";
+import { ApiError, fetchProfile, type Profile } from "./api";
 import { DifficultyChart } from "./DifficultyChart";
 import { RatingChart } from "./RatingChart";
+import { Recommendations } from "./Recommendations";
 import { clearHandle, loadHandle, saveHandle } from "./rememberedHandle";
+import { Revisit } from "./Revisit";
 import { SummaryCards } from "./SummaryCards";
 import { SystemStatus } from "./SystemStatus";
 import { Topics } from "./Topics";
@@ -13,7 +15,7 @@ type State =
   | { kind: "start" }
   | { kind: "loading"; handle: string }
   | { kind: "loaded"; profile: Profile }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; beginner: string | null };
 
 export default function App() {
   const [remembered, setRemembered] = useState(loadHandle);
@@ -34,7 +36,10 @@ export default function App() {
       setRemembered(profile.summary.handle);
     } catch (error) {
       if (request !== latestRequest.current) return;
-      setState({ kind: "error", message: (error as Error).message });
+      // Someone without submissions has no dashboard, but still gets problems to start with.
+      const isBeginner = error instanceof ApiError && error.code === "no_submissions";
+      const beginner = isBeginner ? handle : null;
+      setState({ kind: "error", message: (error as Error).message, beginner });
     }
   }
 
@@ -112,6 +117,11 @@ export default function App() {
           )}
         </div>
 
+        {state.kind === "error" && state.beginner !== null && (
+          <div className="dashboard starter">
+            <Recommendations key={state.beginner} handle={state.beginner} />
+          </div>
+        )}
         {state.kind === "loaded" && <Dashboard profile={state.profile} />}
         <SystemStatus />
       </main>
@@ -124,6 +134,9 @@ function Dashboard({ profile }: { profile: Profile }) {
   return (
     <div className="dashboard">
       <SummaryCards summary={summary} />
+      {/* These two load on their own. The key starts them fresh for another user. */}
+      <Recommendations key={`problems ${summary.handle}`} handle={summary.handle} />
+      <Revisit key={`revisit ${summary.handle}`} handle={summary.handle} />
       <ActivityCard activity={activity} />
       <RatingChart history={ratingHistory} />
       <Verdicts verdicts={breakdown.verdicts} />

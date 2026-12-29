@@ -23,7 +23,7 @@ from app.db import get_engine  # noqa: E402
 from app.services.recommender import RECOMMENDATIONS  # noqa: E402
 from check_cutoffs import group_of  # noqa: E402
 from evaluate import RANGES, range_name, with_margin  # noqa: E402
-from history import DAY, History, load_history  # noqa: E402
+from app.services.history import DAY, History, load_history  # noqa: E402
 from periods import ATTEMPT_TRAINING_START, VALIDATION_END, VALIDATION_START  # noqa: E402
 from ranking import (  # noqa: E402
     GROUPS,

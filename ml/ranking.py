@@ -12,15 +12,16 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from app.services.history import DAY, History
 from app.services.recommender import (
     MAX_PROBLEM_RATING,
     MIN_PROBLEM_AGE,
     MIN_PROBLEM_RATING,
     RECOMMENDATIONS,
 )
+from app.services.similar_users import closest_users, normalize, top_columns
+from app.services.solve_features import solve_features
 from app.services.topics import ProblemResult, topic_stats
-from features import solve_features
-from history import DAY, History
 from solve_model import SolveModel
 
 POOL_PER_LIST = 100
@@ -51,7 +52,8 @@ class Snapshot:
     difference: np.ndarray  # table: problem rating - user rating
 
 
-def take_snapshot(history: History, cutoff: int, end: int) -> Snapshot:
+def find_candidates(history: History, cutoff: int) -> tuple[np.ndarray, np.ndarray]:
+    """Problems that can be recommended at the cutoff, most popular first, and their popularity."""
     before = history.tried_at < cutoff
     popularity = np.bincount(history.problem[before], minlength=len(history.problem_ids))
     candidates = np.flatnonzero(
@@ -60,7 +62,12 @@ def take_snapshot(history: History, cutoff: int, end: int) -> Snapshot:
         & (history.first_seen <= cutoff - MIN_PROBLEM_AGE.total_seconds())
     )
     candidates = candidates[np.argsort(-popularity[candidates], kind="stable")]
+    return candidates, popularity[candidates]
 
+
+def take_snapshot(history: History, cutoff: int, end: int) -> Snapshot:
+    before = history.tried_at < cutoff
+    candidates, popularity = find_candidates(history, cutoff)
     ratings = np.full(history.user_count, np.nan)
     for u in range(history.user_count):
         changes = history.changes_of(u)
@@ -76,7 +83,7 @@ def take_snapshot(history: History, cutoff: int, end: int) -> Snapshot:
     return Snapshot(
         cutoff=cutoff,
         problem=candidates,
-        popularity=popularity[candidates],
+        popularity=popularity,
         user=users,
         rating=rating,
         attempted=attempted[users],
@@ -145,22 +152,16 @@ def similar_user_scores(
     """
     before = history.tried_at < snapshot.cutoff
     everything = pair_table(history, before, np.float32)
-    lengths = np.sqrt(np.maximum(everything.getnnz(axis=1), 1))
-    normalized = sparse.csr_matrix(sparse.diags((1 / lengths).astype(np.float32)) @ everything)
+    normalized = normalize(everything)
     since = snapshot.cutoff - days * DAY if days else 0
     counted = pair_table(history, before & (history.tried_at >= since), np.float32)
     counted = counted[:, snapshot.problem]
 
-    neighbors = min(neighbors, history.user_count - 1)
     parts = []
     for start in range(0, len(snapshot.user), USERS_AT_ONCE):
         users = snapshot.user[start : start + USERS_AT_ONCE]
-        rows = np.arange(len(users))
-        similarity = (normalized[users] @ normalized.T).toarray()
-        similarity[rows, users] = 0  # nobody is their own neighbor
-        others = np.argsort(-similarity, axis=1, kind="stable")[:, neighbors:]
-        np.put_along_axis(similarity, others, 0, axis=1)  # keep only the closest users
-        parts.append((sparse.csr_matrix(similarity) @ counted).toarray())
+        similarity = closest_users(normalized[users], normalized, list(users), neighbors)
+        parts.append((similarity @ counted).toarray())
     return np.concatenate(parts)
 
 
@@ -176,12 +177,6 @@ def allowed_table(snapshot: Snapshot, rating_range: tuple[int, int]) -> np.ndarr
         & (problem_rating <= base + rating_range[1])
         & ~snapshot.attempted
     )
-
-
-def top_columns(scores: np.ndarray, allowed: np.ndarray, count: int) -> np.ndarray:
-    """The best allowed candidates for one user."""
-    columns = np.flatnonzero(allowed)
-    return columns[np.argsort(-scores[columns], kind="stable")[:count]]
 
 
 def hits(snapshot: Snapshot, scores: np.ndarray, allowed: np.ndarray) -> list[float]:

@@ -6,7 +6,7 @@ app/services/topics.py is not used: tag_result below never falls back to a later
 
 import numpy as np
 
-from history import DAY, History
+from app.services.history import DAY, History
 
 FEATURES = [
     "rating_difference",
@@ -21,12 +21,22 @@ FEATURES = [
     "problem_popularity",
     "problem_solve_rate",
 ]
+PROBLEM_COLUMNS = slice(-2, None)  # the last two
 
 
 def solve_features(
     history: History, user: np.ndarray, problem: np.ndarray, time: np.ndarray, rating: np.ndarray
 ) -> np.ndarray:
     """One row of features for each user, problem, moment and rating at that moment."""
+    table = user_features(history, user, problem, time, rating)
+    table[:, PROBLEM_COLUMNS] = problem_features(history, problem, time)
+    return table
+
+
+def user_features(
+    history: History, user: np.ndarray, problem: np.ndarray, time: np.ndarray, rating: np.ndarray
+) -> np.ndarray:
+    """Everything except the last two columns, which need the history of all sampled users."""
     table = np.zeros((len(user), len(FEATURES)), dtype=np.float32)
     column = {name: table[:, i] for i, name in enumerate(FEATURES)}
     column["problem_rating"][:] = history.problem_rating[problem]
@@ -39,7 +49,6 @@ def solve_features(
         rows = order[borders[u] : borders[u + 1]]
         if len(rows):
             add_user_features(history, u, rows, problem[rows], time[rows], column)
-    add_problem_features(history, problem, time, column)
     return table
 
 
@@ -93,8 +102,9 @@ def tag_features(history, pairs: slice, problem, time) -> tuple[np.ndarray, np.n
     return result / tag_count, experience / tag_count
 
 
-def add_problem_features(history, problem, time, column) -> None:
+def problem_features(history, problem, time) -> np.ndarray:
     """How many sampled users tried and solved the problem before the start of that month?"""
+    table = np.zeros((len(problem), 2), dtype=np.float32)
     months = time.astype("datetime64[s]").astype("datetime64[M]")
     size = len(history.problem_ids)
     for month in np.unique(months):
@@ -102,5 +112,6 @@ def add_problem_features(history, problem, time, column) -> None:
         tried = np.bincount(history.problem[history.tried_at < start], minlength=size)
         solved = np.bincount(history.problem[history.solved_at < start], minlength=size)
         rows = months == month
-        column["problem_popularity"][rows] = np.log1p(tried[problem[rows]])
-        column["problem_solve_rate"][rows] = (solved[problem[rows]] + 1) / (tried[problem[rows]] + 2)
+        table[rows, 0] = np.log1p(tried[problem[rows]])
+        table[rows, 1] = (solved[problem[rows]] + 1) / (tried[problem[rows]] + 2)
+    return table

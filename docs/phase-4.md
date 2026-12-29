@@ -10,8 +10,8 @@ the second with hit rate@10. Everything is trained on the past and measured on t
 
 ## Step by step
 
-1. `history.py` reads one row per user and problem: first try, first solve, rating at that time.
-2. `features.py` describes each try with what was known just before it.
+1. `history.py` (in `backend/app/services` since Phase 5) reads one row per user and problem: first try, first solve, rating at that time.
+2. `solve_features.py` (same folder) describes each try with what was known just before it.
 3. `solve_model.py` trains logistic regression and XGBoost and compares their AUC.
 4. `ranking.py` takes a snapshot at the cutoff and gives every candidate three scores: popularity,
    recent popularity and similar users.
