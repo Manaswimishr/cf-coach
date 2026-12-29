@@ -4,6 +4,7 @@ import random
 from datetime import timedelta
 
 import evaluate
+import final_test
 import numpy as np
 import pytest
 import ranking
@@ -293,3 +294,67 @@ def test_report_is_repeatable_and_ignores_test_period_and_looked_up_users(report
         session.add(RatingChange(user_id=1, contest_id=99, old_rating=0, new_rating=3000,
                                  updated_at=TEST_START))  # fmt: skip
     assert report() == first
+
+
+# The final test
+
+
+@pytest.fixture
+def final(world, monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr(final_test, "get_engine", lambda: world)
+    monkeypatch.setattr(final_test, "RESULT_FILE", tmp_path / "data" / "result.txt")
+
+    def run(*arguments):
+        final_test.main(list(arguments))
+        return capsys.readouterr().out
+
+    return run
+
+
+def add_test_period(world, first_id=50_000):
+    with Session(world) as session, session.begin():
+        insert_rows(session, insert(Submission), [
+            submission(first_id + 200 * u + p, u, p, TEST_START + timedelta(hours=5 * p),
+                       "OK" if (u + p) % 3 else "WRONG_ANSWER")
+            for u in range(1, 40) for p in range(u, 100, 7)
+        ])  # fmt: skip
+
+
+def test_rehearsal_gives_the_same_hit_rates_as_train(final, report, monkeypatch):
+    """With the frozen settings as the only choice, both scripts must agree."""
+    monkeypatch.setattr(train, "XGBOOST_SETTINGS", [final_test.XGBOOST])
+    monkeypatch.setattr(train, "RANGES", [(-100, 200)])
+    monkeypatch.setattr(train, "RECENT_DAYS", [30])
+    monkeypatch.setattr(train, "NEIGHBORS", [50])
+    monkeypatch.setattr(train, "NEIGHBOR_DAYS", [90])
+    monkeypatch.setattr(final_test, "POPULAR_RANGE", (-100, 200))
+    monkeypatch.setattr(final_test, "RECENT_RANGE", (-100, 200))
+    # In this random world, logistic regression may win. The final test always uses XGBoost.
+    choose = train.compare_solve_models
+    monkeypatch.setattr(
+        train, "compare_solve_models", lambda *args: choose(*args) and ("xgboost", final_test.XGBOOST)
+    )
+
+    def comparison(text):
+        lines = text.split("[B3]")[1].split("[B4]")[0].splitlines()
+        return [line for line in lines if "50-85%" not in line]
+
+    assert comparison(final()) == comparison(report())
+
+
+def test_rehearsal_ignores_the_test_period_and_saves_nothing(final, world):
+    before = final()
+    add_test_period(world)
+    assert final() == before
+    assert not final_test.RESULT_FILE.exists()
+
+
+def test_the_final_test_runs_once_and_keeps_its_result(final, world):
+    add_test_period(world)
+    first = final("--final-test")
+    assert "FINAL TEST  30 Nov 2026 to 28 Dec 2026" in first
+    with Session(world) as session, session.begin():
+        session.query(Submission).filter(Submission.id >= 50_000, Submission.user_id < 20).delete()
+    again = final("--final-test")
+    assert "already run" in again
+    assert first.strip() in again

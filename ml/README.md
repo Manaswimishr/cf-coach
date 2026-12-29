@@ -8,9 +8,12 @@ nothing. Run them from the repo root with the virtual environment activated and 
 | `python ml/check_cutoffs.py` | how topic scores are spread (this led to the focus area rule) |
 | `python ml/evaluate.py` | hit rate@10 of the baseline and simpler methods, on the validation period |
 | `python ml/train.py` | Phase 4: AUC of the solve model, hit rate@10 of the ranking methods, ablation |
+| `python ml/final_test.py` | rehearsal of the final comparison with fixed settings, on validation |
 
 The scripts need the packages in `ml/requirements.txt`, which `backend/requirements-dev.txt` includes.
-`train.py` cannot read the test period at all.
+`evaluate.py` and `train.py` cannot read the test period at all.
 
-**Do not run `python ml/evaluate.py --final-test`** before the final comparison at the end of Phase 4.
+
+**`python ml/final_test.py --final-test` reads the test period. Run it once, after the settings are
+approved.** The result is saved in `data/final_test_result.txt`; running it again only shows that file.
 The test period only gives an honest result if nobody has looked at it while making decisions.

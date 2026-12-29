@@ -176,9 +176,9 @@ def report(session, store, engine, monkeypatch, capsys):
         store.submit(store.other, problem, OLD)
     store.submit(store.someone, store.later[16], VALIDATION_START + DAY)  # the 9th dp problem
 
-    def run(*arguments):
+    def run():
         session.commit()
-        evaluate.main(list(arguments))
+        evaluate.main()
         return capsys.readouterr().out
 
     return run
@@ -232,8 +232,3 @@ def test_looked_up_users_change_nothing(report, store):
     for problem in store.later:
         store.submit(visitor, problem, OLD if problem.id % 2 else VALIDATION_START)
     assert report() == before
-
-
-def test_the_final_test_must_be_asked_for(report, store):
-    store.submit(store.someone, store.later[0], TEST_START + DAY)
-    assert "\nTEST\n" in report("--final-test")

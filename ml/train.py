@@ -229,6 +229,13 @@ def print_ranking_comparison(snapshot: Snapshot, results: Results) -> None:
         text = ", ".join([range_name(rating_range), *map(setting_name, others)])
         print(f"  {method:<22}{text:<36}{with_margin(values):>13}{with_margin(difference, '+'):>17}")
 
+    pairs = list(zip(results.hits(ATTEMPT), results.hits(SIMILAR)))
+    difference = with_margin([ours - other for ours, other in pairs], "+")
+    print(f"  attempt model - similar users, same users: {difference}")
+    only_attempt = sum(ours > other for ours, other in pairs)
+    only_similar = sum(ours < other for ours, other in pairs)
+    print(f"  a hit only for the attempt model: {only_attempt} users, only for similar users: {only_similar}")
+
     print("\n[B4] HIT RATE@10 BY USER RATING")
     print("  rating      users" + "".join(f"{method:>22}" for method in results.best))
     for group in ["<1200", "1200-1599", "1600-1999", "2000+"]:

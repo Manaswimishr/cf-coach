@@ -1,6 +1,6 @@
 # Phase 4: how the models work
 
-**Status:** validation code is done. The results and the final test follow.
+**Status:** validation is done. The final test follows after approval.
 
 ## In one paragraph
 
@@ -30,6 +30,29 @@ You tried problems A and B. Someone else tried A, B and C.
 
 - In common: 2. Cosine = 2 / sqrt(2 x 3) = 0.82.
 - Problem C gets 0.82 points from this user. The points of the 50 or 200 closest users are added up.
+
+## Validation results (2 to 30 November 2026)
+
+**Solve model** (20,545 tries, 96% solved)
+
+| Model | AUC |
+|---|---|
+| Rating difference only | 0.606 ± 0.027 |
+| Logistic regression | 0.721 ± 0.024 |
+| XGBoost | 0.775 ± 0.018 |
+
+**Ranking** (1,668 users)
+
+| Method | Hit rate@10 | Compared with popular in range |
+|---|---|---|
+| Popular in range | 12.2% ± 1.6 | |
+| Recent popularity, 30 days | 18.1% ± 1.8 | +5.9 ± 1.9 |
+| Similar users, 50 users, 90 days | 20.3% ± 1.9 | +8.2 ± 1.9 |
+| Attempt model | 21.3% ± 2.0 | +9.1 ± 1.9 |
+
+**Ablation:** without similar users the attempt model loses 4.0 points (± 1.6), without solve
+probability 1.2 (± 0.9). The changes for popularity (0.8 ± 0.9), rating difference and focus areas are
+within their margins.
 
 ## Interview questions
 

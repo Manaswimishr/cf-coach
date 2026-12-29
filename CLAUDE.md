@@ -10,8 +10,8 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 2: Profile page
 - [x] Phase 2.5: Dashboard
 - [x] Phase 3: Baseline recommender (code done; validation results come from the user's machine)
-- [ ] Phase 4: Models (validation code done; next: the user runs `python ml/train.py`, then propose the
-      final method. The final test needs the user's approval and is not built yet)
+- [ ] Phase 4: Models (validation done, final method proposed; next: the user approves, then runs
+      `python ml/final_test.py --final-test` once)
 - [ ] Phases 5-8, including 5.5: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
@@ -192,8 +192,8 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
 ## Phase 3: baseline recommender
 
 - Periods (`ml/periods.py`): history to 2 Nov 2026, validation to 30 Nov, test to 28 Dec, midnight UTC.
-- **The test period is only for the final comparison at the end of Phase 4.** `ml/evaluate.py` reads it
-  only with `--final-test`. Never ask the user to run that earlier.
+- **The test period is only for the final comparison at the end of Phase 4.** Only
+  `ml/final_test.py --final-test` reads it. Never ask the user to run that before they approve.
 - Ratings, focus areas, popularity and candidates use only data from before the cutoff. Only sampled
   users. Never use `problems.solved_count`.
 - Hit rate@10: a hit is a user who attempts at least one of 10 recommended problems in the period.
@@ -220,6 +220,10 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
 - Fixed random seeds. Do not change the method without asking the user.
 - After validation: propose the final method and stop. The user approves, then the test period is run
   once. `ml/train.py` cannot read the test period.
+- Proposed final method: similar users (50 users, last 90 days, -100 to +200). Settings are frozen in
+  `ml/final_test.py`. **Change nothing after the final test has been seen.**
+- For Phase 5 (decided by the user): do not filter by solve probability, it may be shown as a label.
+  Focus areas are explanations only and do not change the order.
 - The user's laptop: Windows, 4 logical processors, 7.8 GB RAM, Docker limited to 1.9 GB.
 
 ## Phase 5.5: user accounts (recorded only; do NOT build before Phase 5 is done)

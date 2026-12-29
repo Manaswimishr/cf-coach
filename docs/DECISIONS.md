@@ -247,8 +247,8 @@ For each choice: what, why, and why not the main alternative.
   the past.
 - **Why not 8 weeks:** 1,794 users tried an older problem in the 4 weeks, which is enough. A longer
   period also makes hits easier without making the recommender better.
-- **Test stays untouched:** settings are chosen on validation. `evaluate.py` does not read the test
-  period unless `--final-test` is given, which is only for the end of Phase 4.
+- **Test stays untouched:** settings are chosen on validation. Only
+  `ml/final_test.py --final-test` can read the test period, once, at the end of Phase 4.
 
 ### Hit rate@10
 - **What:** the share of users who attempted at least one of their 10 recommended problems in the period.
@@ -336,6 +336,29 @@ For each choice: what, why, and why not the main alternative.
 - **What:** remove one input group, train again, measure again.
 - **How to read it:** a small change does not prove that an input is useless. Another input may contain
   the same information. The pool of candidates also stays the same.
+
+### Final method: similar users (proposed before the final test)
+- **What:** 50 closest users, what they tried in the last 90 days, problems from -100 to +200.
+- **Validation:** similar users 20.3% ± 1.9, attempt model 21.3% ± 2.0, popular in range 12.2% ± 1.6.
+- **Why not the attempt model:** it is about 1 point better, at best a small gain. It needs two trained
+  models and seven inputs. Similar users needs no training and can be explained in one sentence.
+- **Settings are frozen** in `ml/final_test.py` before anybody sees the test period.
+
+### The solve probability is a label, not a filter
+- **What we planned:** recommend only problems with a 50 to 85% chance.
+- **What we found:** the hit rate fell to 3.8%, and 72% of users had fewer than 10 such problems. Users
+  solve 96% of the older problems they choose to try, so nearly all predictions are above 85%.
+- **Limit of the label:** below 50% there were only 20 examples, and the model was too pessimistic
+  there. Exact low percentages should not be shown.
+
+### XGBoost for the solve probability
+- **What:** AUC 0.775, logistic regression 0.721, rating difference alone 0.606. The gain over logistic
+  regression is 0.054 ± 0.015, so it is real. The 8 settings are practically equal.
+
+### One script for the final test, with a rehearsal
+- **Why a rehearsal:** the same code runs on validation first, where the right hit rates are known. An
+  error found after seeing the test period could not be fixed without breaking the rules.
+- **Why once:** choosing between several test results would be the same as tuning on the test period.
 
 ### Known limits
 - The solve model learns only from problems that users chose to try.

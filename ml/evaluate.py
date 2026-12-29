@@ -6,13 +6,9 @@ For each user we recommend 10 problems, using only what was known when the perio
 hit if the user then attempted at least one of them during the period. Prints totals, never
 handles. Changes nothing.
 
-    python ml/evaluate.py --final-test
-
-DO NOT use --final-test before the final comparison at the end of Phase 4. Without it, nothing from
-the test period is read.
+This script cannot read the test period. The final comparison is ml/final_test.py.
 """
 
-import argparse
 import sys
 from collections import Counter
 from dataclasses import dataclass
@@ -38,7 +34,7 @@ from app.services.recommender import (  # noqa: E402
 )
 from app.services.topics import first_attempts, summarize_problems, topic_stats  # noqa: E402
 from check_cutoffs import group_of, percent  # noqa: E402
-from periods import TEST_END, TEST_START, VALIDATION_END, VALIDATION_START  # noqa: E402
+from periods import VALIDATION_END, VALIDATION_START  # noqa: E402
 
 RANGES = [(-100, 200), (0, 200), (0, 300)]  # around the user's rating
 RANDOM = "random in range"
@@ -220,33 +216,19 @@ def users_who_can_be_hit(data: Data) -> list[EvaluatedUser]:
     return [user for user in data.users if user.tried]
 
 
-def main(arguments: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Evaluate the baseline recommender.")
-    parser.add_argument(
-        "--final-test", action="store_true", help="ONLY for the final comparison in Phase 4"
-    )
-    args = parser.parse_args(arguments)
-
+def main() -> None:
     with Session(get_engine()) as session:
         data = load_data(session, VALIDATION_START, VALIDATION_END)
-        users = users_who_can_be_hit(data)
-        if not users:
-            print("No user to evaluate. Is the full data collection done?")
-            return
-        print("===== COPY FROM HERE =====")
-        print("VALIDATION")
-        print_users(data, users, VALIDATION_START, VALIDATION_END)
-        ranges = choose_ranges(users, data.candidates)
-        print_comparison(users, data.candidates, ranges)
-        print_focus_areas(data)
-
-        if args.final_test:
-            # The ranges stay as chosen on validation: choosing again here would be cheating.
-            data = load_data(session, TEST_START, TEST_END)
-            users = users_who_can_be_hit(data)
-            print("\nTEST")
-            print_users(data, users, TEST_START, TEST_END)
-            print_comparison(users, data.candidates, ranges)
+    users = users_who_can_be_hit(data)
+    if not users:
+        print("No user to evaluate. Is the full data collection done?")
+        return
+    print("===== COPY FROM HERE =====")
+    print("VALIDATION")
+    print_users(data, users, VALIDATION_START, VALIDATION_END)
+    ranges = choose_ranges(users, data.candidates)
+    print_comparison(users, data.candidates, ranges)
+    print_focus_areas(data)
     print("===== TO HERE =====")
 
 
