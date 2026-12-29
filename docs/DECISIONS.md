@@ -337,12 +337,14 @@ For each choice: what, why, and why not the main alternative.
 - **How to read it:** a small change does not prove that an input is useless. Another input may contain
   the same information. The pool of candidates also stays the same.
 
-### Final method: similar users (proposed before the final test)
+### Final method: similar users (chosen before the final test, confirmed by it)
 - **What:** 50 closest users, what they tried in the last 90 days, problems from -100 to +200.
 - **Validation:** similar users 20.3% ± 1.9, attempt model 21.3% ± 2.0, popular in range 12.2% ± 1.6.
 - **Why not the attempt model:** it is about 1 point better, at best a small gain. It needs two trained
   models and seven inputs. Similar users needs no training and can be explained in one sentence.
-- **Settings are frozen** in `ml/final_test.py` before anybody sees the test period.
+- **Settings were frozen** in `ml/final_test.py` before anybody saw the test period.
+- **Final test:** similar users 24.2% ± 1.9, popular in range 13.5% ± 1.5, attempt model 24.8% ± 1.9. The
+  attempt model is +0.6 ± 1.0 better, which is a tie.
 
 ### The solve probability is a label, not a filter
 - **What we planned:** recommend only problems with a 50 to 85% chance.

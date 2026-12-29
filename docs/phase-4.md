@@ -1,6 +1,6 @@
 # Phase 4: how the models work
 
-**Status:** validation is done. The final test follows after approval.
+**Status:** done. The final test was run once and nothing was changed afterwards.
 
 ## In one paragraph
 
@@ -53,6 +53,35 @@ You tried problems A and B. Someone else tried A, B and C.
 **Ablation:** without similar users the attempt model loses 4.0 points (± 1.6), without solve
 probability 1.2 (± 0.9). The changes for popularity (0.8 ± 0.9), rating difference and focus areas are
 within their margins.
+
+## Final test (30 November to 28 December 2026), run once
+
+**Ranking** (2,003 users, settings frozen before the test)
+
+| Method | Hit rate@10 | Compared with popular in range |
+|---|---|---|
+| Popular in range | 13.5% ± 1.5 | |
+| Recent popularity, 30 days | 20.9% ± 1.8 | +7.4 ± 1.9 |
+| **Similar users (final method)** | **24.2% ± 1.9** | **+10.7 ± 1.8** |
+| Attempt model | 24.8% ± 1.9 | +11.3 ± 1.8 |
+
+- Success was defined before the test: similar users must beat popular in range by more than the
+  margin. It does.
+- The attempt model is +0.6 ± 1.0 better than similar users, so the two are tied. The simpler one wins.
+
+**Solve model** (34,572 tries, 97% solved)
+
+| Model | AUC |
+|---|---|
+| Rating difference only | 0.645 ± 0.026 |
+| Logistic regression | 0.761 ± 0.029 |
+| XGBoost | 0.803 ± 0.029 |
+
+Probabilities above 70% are right (81% solved when it says 80%, 98% when it says 97%). Below 50% there
+were only 33 tries, so low percentages cannot be trusted.
+
+The rates of validation and test should not be compared directly: they are different weeks and
+different users. The comparison between methods in the same weeks is what counts.
 
 ## Interview questions
 

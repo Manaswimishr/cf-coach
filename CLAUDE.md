@@ -10,9 +10,9 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 2: Profile page
 - [x] Phase 2.5: Dashboard
 - [x] Phase 3: Baseline recommender (code done; validation results come from the user's machine)
-- [ ] Phase 4: Models (validation done, final method proposed; next: the user approves, then runs
-      `python ml/final_test.py --final-test` once)
-- [ ] Phases 5-8, including 5.5: not started. Do NOT build or stub their features early.
+- [x] Phase 4: Models (final test done once: similar users 24.2% vs popular in range 13.5%)
+- [ ] Phase 5: Recommendations in the app (plan first, build only after the user's OK)
+- [ ] Phases 6-8, including 5.5: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
 
@@ -220,8 +220,8 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
 - Fixed random seeds. Do not change the method without asking the user.
 - After validation: propose the final method and stop. The user approves, then the test period is run
   once. `ml/train.py` cannot read the test period.
-- Proposed final method: similar users (50 users, last 90 days, -100 to +200). Settings are frozen in
-  `ml/final_test.py`. **Change nothing after the final test has been seen.**
+- Final method: similar users (50 users, last 90 days, -100 to +200), frozen in `ml/final_test.py`.
+  **The final test has been seen: never change the Phase 4 method or results.**
 - For Phase 5 (decided by the user): do not filter by solve probability, it may be shown as a label.
   Focus areas are explanations only and do not change the order.
 - The user's laptop: Windows, 4 logical processors, 7.8 GB RAM, Docker limited to 1.9 GB.
