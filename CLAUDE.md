@@ -36,7 +36,7 @@ Update this list at the end of each phase.
    and hit rate@10
 5. Recommendations in the app, adaptive difficulty, revisit reminders
 5.5. User accounts: Google or GitHub sign-in, saved recommendations and revisit history, handle
-   ownership verification
+   ownership verification, private data only for the verified owner. Required before deployment
 6. Visualizer core: Monaco editor, GDB Python API inside Docker, variables, arrays, vectors
 7. Visualizer advanced: recursion call stack, trees, graphs
 8. Ship: security hardening, tests, deployment, README, demo
@@ -193,9 +193,17 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
 - Save recommendations and revisit history for each account.
 - Verify that an account really owns its Codeforces handle, using only the official API.
 - The `users` table means *Codeforces users*. Accounts need their own table that links to it.
-- The app must stay usable without signing in.
-- Decide with the user first: the verification method, and whether one handle can belong to several
-  accounts.
+- **Private data.** Weak/strong topics, recommendations, revisit history and visualizer code are
+  visible only to the logged-in, verified owner of the handle.
+- Everyone else, signed in or not, sees only rating, rating history and solved counts. The app must
+  stay usable without signing in for these public parts.
+- **The backend must enforce this, not just the UI:** the API must refuse to send private data to
+  anyone else. Test this for every private endpoint.
+- This also covers what already exists (`/users/{handle}/topics` is public until then) and the
+  visualizer, which is built later (Phases 6 and 7).
+- **Phase 5.5 must be done before any deployment.**
+- Decide with the user first: the verification method, whether one handle can belong to several
+  accounts, and whether the activity heatmap, streaks and verdict breakdown are public or private.
 
 ## How to work
 
