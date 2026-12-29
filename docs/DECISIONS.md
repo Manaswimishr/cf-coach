@@ -588,3 +588,29 @@ For each choice: what, why, and why not the main alternative.
 ### Tree layout of our own
 - **Why:** each leaf gets the next free column, and a parent is in the middle above its children. That is 20 lines.
 - **Why not a graph package:** it would be one more dependency that we cannot explain in depth.
+
+### Graphs are found by the page, not by the recorder
+- **Why:** the recorded rows already contain everything, so the container stays simple, and the button can switch between
+  graph and grid without a new run.
+
+### Tree or circle, computed once for the whole run
+- **Why:** nodes that move are hard to follow. A circle never hides an edge behind a node, because no three nodes are on one line.
+- **Why not a force layout:** it is prettier for some graphs, but it needs many rounds of computing, gives another
+  picture for small changes, and is harder to explain.
+
+### Only nodes that the program really uses
+- **What:** nodes with an edge, and nodes whose list is read in a line that does not fill it.
+- **Why not all nodes up to the largest one:** nodes that the program never touches would look like a part of the graph.
+- **Node 0 without edges is left out** (decided by the user). The price: an isolated node 0 is missing in graphs that count from 0.
+
+### Two curved arrows for different weights
+- **What:** the rule of the user is a plain line if both directions exist. If their weights differ, one line cannot show
+  both weights, so there are two arrows.
+
+### The loop decides whether `i` is a node
+- **Why:** nearly every program has one loop over the edges and one over the nodes, both with `i`. We look for `adj[i]` or
+  `visited[i]` inside the loop that belongs to the running line.
+
+### Unchanged arrays are recognised by their bytes
+- **Why:** reading 400 bytes is much faster than making 100 texts. Only for numbers and pairs of numbers: a `string` or a
+  `vector` contains an address, so its bytes can be the same while its content changes.

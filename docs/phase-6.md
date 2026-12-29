@@ -127,7 +127,7 @@ is normal after a loop, and a hint if the program crashes.
 | network | none |
 | disk | read-only, and two folders of 64 MB in memory |
 | recording | 1,000 steps, 2 MB, 50 variables per step |
-| values | 100 items per array, 20 x 20 for grids, 200 characters per text |
+| values | 100 items per array, 21 x 20 for grids, 200 characters per text |
 | code, input, output | 64 KB each |
 
 There are two layers. The limits inside the container give good messages. The limits outside, in `sandbox.py`,

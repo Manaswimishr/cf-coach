@@ -50,6 +50,29 @@ export function findIndexUses(code: string): IndexUse[] {
   return uses;
 }
 
+/**
+ * The code of the innermost loop around this line that starts with "for (int i", or null.
+ * Two loops can both have an i: one counts the lines of the input, the other one the nodes.
+ */
+export function loopOf(code: string, line: number, name: string): string | null {
+  // Spaces instead of comments and texts, so that the positions stay the same.
+  const clean = code.replace(COMMENTS_AND_TEXTS, (match) => match.replace(/[^\n]/g, " "));
+  const lineAt = (position: number) => clean.slice(0, position).split("\n").length;
+  let innermost = null;
+  for (const match of clean.matchAll(new RegExp(String.raw`\bfor\s*\([^;:()]*\b${name}\s*[=:,\]]`, "g"))) {
+    // The loop ends at the } of its {, or at the first ; outside of all brackets.
+    let open = 0;
+    let end = match.index;
+    for (; end < clean.length; end++) {
+      if ("({".includes(clean[end])) open++;
+      if (")}".includes(clean[end])) open--;
+      if (open === 0 && "};".includes(clean[end])) break;
+    }
+    if (lineAt(match.index) <= line && line <= lineAt(end)) innermost = clean.slice(match.index, end);
+  }
+  return innermost;
+}
+
 // --- The boxes ---
 
 /** The drawing of a variable, or null if it is not an array. `before` is its last earlier value. */

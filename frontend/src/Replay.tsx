@@ -1,8 +1,10 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Recording } from "./api";
 import { CallStack } from "./CallStack";
 import { CallTree } from "./CallTree";
 import { callLabel, MAX_DRAWN_CALLS } from "./calls";
+import { GraphDrawing } from "./GraphDrawing";
+import { type GraphPlan, planGraphs } from "./graph";
 import { NodeDrawing } from "./NodeDrawing";
 import { outputAt } from "./recording";
 import { VariableList } from "./VariableList";
@@ -28,6 +30,16 @@ export function Replay({ code, recording, index, onMove }: Props) {
   const slider = useRef<HTMLInputElement>(null);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(700);
+
+  // An adjacency list is drawn as a graph if its name looks like one, or if the user wants it.
+  const [choices, setChoices] = useState<Record<string, "graph" | "grid">>({});
+  const plans = useMemo(() => planGraphs(recording, code), [recording, code]);
+  const isGraph = (plan: GraphPlan) =>
+    (choices[plan.name] ?? (plan.looksLikeGraph ? "graph" : "grid")) === "graph";
+  const graphs = plans.filter(isGraph);
+  const isKnown = (plan: GraphPlan) => step.variables.some(({ name }) => name === plan.name);
+  // If the running function knows none of them, keep the first one instead of an empty space.
+  const shownGraphs = graphs.some(isKnown) ? graphs.filter(isKnown) : graphs.slice(0, 1);
 
   // After a run, the arrow keys work at once.
   useEffect(() => {
@@ -113,6 +125,21 @@ export function Replay({ code, recording, index, onMove }: Props) {
           </select>
         </div>
       </section>
+      {shownGraphs.map((plan) => (
+        <section className="card" key={plan.name}>
+          <div className="graph-title">
+            <h2>Graph {plan.name}</h2>
+            <button
+              type="button"
+              className="link"
+              onClick={() => setChoices({ ...choices, [plan.name]: "grid" })}
+            >
+              Show as grid
+            </button>
+          </div>
+          <GraphDrawing plan={plan} recording={recording} index={index} />
+        </section>
+      ))}
       {steps.some((other) => other.nodes.length > 0) && (
         <section className="card">
           <h2>Linked nodes</h2>
@@ -127,7 +154,14 @@ export function Replay({ code, recording, index, onMove }: Props) {
       )}
       <section className="card">
         <h2>Variables{calls.length > 1 && ` of ${callLabel(calls[step.call])}`}</h2>
-        <VariableList code={code} steps={steps} index={index} />
+        <VariableList
+          code={code}
+          steps={steps}
+          index={index}
+          graphs={graphs}
+          grids={plans.filter((plan) => !isGraph(plan))}
+          onShowGraph={(name) => setChoices({ ...choices, [name]: "graph" })}
+        />
       </section>
       {calls.length > 1 && (
         <section className="card">

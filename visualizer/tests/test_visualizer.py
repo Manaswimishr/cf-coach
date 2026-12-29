@@ -87,7 +87,7 @@ return 0;"""
     assert found["empty_one"] == []
     big = next(v["value"] for v in result["steps"][-1]["variables"] if v["name"] == "big")
     assert (big["length"], len(big["items"])) == (5000, 100)
-    assert (len(found["wide"]), len(found["wide"][0])) == (20, 20)
+    assert (len(found["wide"]), len(found["wide"][0])) == (21, 20)
     assert found["cube"][0][0] == "{0, 0}"
 
 
@@ -444,3 +444,46 @@ def test_docker_is_not_running(monkeypatch):
     monkeypatch.setenv("DOCKER_HOST", "tcp://127.0.0.1:1")
     with pytest.raises(SandboxError, match="Is Docker running"):
         run_code("int main() {}")
+
+
+# --- Graphs ---
+
+
+def test_global_arrays_of_a_graph():
+    result = run_main(
+        """int u = 1, v = 20;
+adj[u].push_back(v);
+visited[u] = true;
+strcpy(text, "abc");
+return 0;""",
+        before="vector<int> adj[200005]; bool visited[200005]; char text[200005];\n",
+    )
+    last = values(result["steps"][-1])
+    assert len(last["adj"]) == 21  # nodes 1 to 20
+    assert last["adj"][:3] == [[], ["20"], []]
+    assert last["visited"][:3] == ["false", "true", "false"]
+    assert last["text"] == '"abc"'
+
+
+def test_a_lambda_knows_only_the_variables_it_uses():
+    result = run_main(
+        """int n = 3, other = 4;
+vector<vector<pair<int, int>>> adj(n);
+adj[0].push_back({2, 7});
+function<int(int)> dfs = [&](int u) {
+int sum = 0;
+for (auto [v, w] : adj[u]) {
+sum += w + dfs(v);
+}
+return sum;
+};
+auto twice = [&](int x) { return x * n; };
+return dfs(0) - 7 + twice(0);"""
+    )
+    first_dfs = next(i for i, c in enumerate(result["calls"]) if c["function"] == "dfs")
+    inside = [step for step in result["steps"] if step["call"] == first_dfs]
+    names = {name for step in inside for name in values(step)}
+    assert names == {"u", "sum", "v", "w", "adj", "dfs"}
+    assert values(inside[-1])["adj"] == [["{first = 2, second = 7}"], [], []]
+    assert values(inside[-1])["dfs"] == "a function"
+    assert values(result["steps"][-1])["twice"] == "a function"

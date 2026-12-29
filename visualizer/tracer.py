@@ -15,7 +15,7 @@ import gdb
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # GDB does not do this by itself
 
-from nodes import NodeReader  # noqa: E402
+from nodes import SIMPLE, NodeReader, item_type  # noqa: E402
 
 SOURCE = "main.cpp"
 MAX_STEPS = 1000
@@ -23,7 +23,8 @@ MAX_TRACE_BYTES = 2_000_000
 MAX_OUTPUT_BYTES = 64 * 1024
 MAX_VARIABLES = 50
 MAX_ITEMS = 100  # of an array
-MAX_GRID = 20  # rows and columns, if the items are arrays themselves
+MAX_ROWS = 21  # if the items are arrays themselves. Nodes 1 to 20 of a graph need the rows 0 to 20
+MAX_COLUMNS = 20
 MAX_TEXT = 200
 MAX_ARGUMENTS = 10
 
@@ -39,25 +40,94 @@ def read_value(value, depth=0):
     if node_text is not None:
         return node_text
     if depth < 2:  # deeper levels of a 3D array are shown as text
+        array = read_numbers(value, MAX_ITEMS if depth == 0 else MAX_COLUMNS)
+        if array is not None:
+            return array
         array = read_array(value)
         if array is not None:
             length, items = array
             items = list(itertools.islice(items, MAX_ITEMS))
-            if depth > 0 or (items and read_array(items[0]) is not None):
-                items = items[:MAX_GRID]
+            if depth > 0:
+                items = items[:MAX_COLUMNS]
+            elif items and read_array(items[0]) is not None:
+                items = items[:MAX_ROWS]
             return {
                 "length": length,  # can be larger than the number of items we send
                 "items": [read_value(item, depth + 1) for item in items],
             }
+    if is_function_object(value.type.strip_typedefs()):
+        return "a function"
     text = value.format_string(max_elements=MAX_ITEMS, repeat_threshold=0)
     return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + "..."
+
+
+def read_numbers(value, limit):
+    """The same as read_value, but fast, for a simple array or vector of numbers or pairs.
+
+    Most arrays do not change from one step to the next. Reading their bytes is fast, making texts of
+    them is slow. So if the bytes are the same as at the last step, we use the same texts again.
+    """
+    kind = value.type.strip_typedefs()
+    item = item_type(kind)
+    if item is None or not is_plain_data(item) or is_array(item):
+        return None
+    if kind.code == gdb.TYPE_CODE_ARRAY:
+        if item.strip_typedefs().sizeof == 1 and item.strip_typedefs().code != gdb.TYPE_CODE_BOOL:
+            return None  # char name[20] is a text
+        address, length = int(value.address), kind.sizeof // item.sizeof
+    elif item.strip_typedefs().code == gdb.TYPE_CODE_BOOL:
+        return None  # vector<bool> stores 8 values in one byte
+    else:
+        start, end = value["_M_impl"]["_M_start"], value["_M_impl"]["_M_finish"]
+        address, length = int(start), int(end) - int(start)
+        if length < 0 or length % item.sizeof != 0:
+            return None  # garbage, for example because the vector does not exist yet
+        length //= item.sizeof
+    count = min(length, limit)
+    if count == 0:
+        return {"length": length, "items": []}
+    content = bytes(gdb.selected_inferior().read_memory(address, count * item.sizeof))
+    place = address, str(item), count
+    if KNOWN_NUMBERS.get(place, (None,))[0] != content:
+        items = gdb.Value(address).cast(item.array(count - 1).pointer()).dereference()
+        KNOWN_NUMBERS[place] = content, [read_value(items[i], depth=2) for i in range(count)]
+    return {"length": length, "items": KNOWN_NUMBERS[place][1]}
+
+
+KNOWN_NUMBERS = {}  # (address, type, number of items) -> (bytes, texts)
+
+
+def is_plain_data(kind):
+    """A number, or a struct of numbers such as pair<int, int>. Its bytes say everything about it."""
+    kind = kind.strip_typedefs()
+    if kind.code == gdb.TYPE_CODE_STRUCT:
+        fields = [field.type for field in kind.fields() if hasattr(field, "bitpos")]
+        return all(is_plain_data(field) for field in fields)
+    if kind.code == gdb.TYPE_CODE_ARRAY:
+        return is_plain_data(kind.target())
+    return kind.code in SIMPLE
+
+
+def is_array(kind):
+    kind = kind.strip_typedefs()
+    return kind.code == gdb.TYPE_CODE_ARRAY or (kind.name or "").startswith("std::array<")
+
+
+def is_function_object(kind):
+    """A lambda or a std::function. GDB would show how they look inside, which explains nothing."""
+    if kind.code != gdb.TYPE_CODE_STRUCT:
+        return False
+    if kind.name is None:  # a lambda: its fields are the variables it uses, as "__adj" or "this"
+        return all((field.name or "").startswith("__") for field in kind.fields())
+    return kind.name.startswith("std::function<")
 
 
 def read_array(value):
     """(length, items) of an array, vector, deque or std::array. None for everything else."""
     kind = value.type.strip_typedefs()
     if kind.code == gdb.TYPE_CODE_ARRAY:
-        if kind.target().strip_typedefs().sizeof == 1:
+        item = kind.target().strip_typedefs()
+        if item.sizeof == 1 and item.code != gdb.TYPE_CODE_BOOL:
             return None  # char name[20] is a text
         first, last = kind.range()
         return last - first + 1, (value[i] for i in range(first, last + 1))
@@ -104,6 +174,8 @@ def visible_symbols(frame, line, already_there):
                 and (symbol.line < line or (symbol.line == line and key(symbol) in already_there))
             ):
                 symbols.append(symbol)
+        if block.function is not None:
+            break  # around a lambda comes the function that contains it, with its own variables
         block = block.superblock
     return symbols
 
@@ -439,6 +511,7 @@ def main():
     recorder = Recorder(trace_path, output_path)
     gdb.execute("set pagination off")
     gdb.execute("set confirm off")
+    gdb.execute("set max-value-size 1000000")  # for a global char s[200005]
     gdb.execute("set print null-stop on")  # char name[20] = "bob" is shown as "bob"
     # GDB would ask Linux for fixed memory addresses. Docker forbids it, and we do not need it.
     gdb.execute("set disable-randomization off")

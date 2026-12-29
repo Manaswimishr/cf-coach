@@ -1,4 +1,5 @@
 import type { Call, Recording, Step } from "./api";
+import { placeTree } from "./trees.ts"; // the ending is needed by "npm test"
 
 /** Pure functions about the function calls of a recording. A call is known by its number. */
 
@@ -29,25 +30,13 @@ export const MAX_DRAWN_CALLS = 60;
 
 export type TreeNode = { call: number; column: number; level: number };
 
-/**
- * A place for every call: the caller is one level higher, in the middle of its first and last call.
- * It is computed once for the whole run, so that nothing moves during the replay.
- */
+/** A place for every call. Computed once for the whole run, so that nothing moves during the replay. */
 export function placeCalls(calls: Call[]): TreeNode[] {
+  if (calls.length === 0) return [];
   const children: number[][] = calls.map(() => []);
   calls.forEach((call, number) => {
     if (call.caller !== null) children[call.caller].push(number);
   });
-
-  const nodes: TreeNode[] = [];
-  let freeColumn = 0;
-  function place(call: number, level: number): number {
-    const columns = children[call].map((child) => place(child, level + 1));
-    // A call without inner calls gets the next free column.
-    const column = columns.length === 0 ? freeColumn++ : (columns[0] + columns[columns.length - 1]) / 2;
-    nodes[call] = { call, column, level };
-    return column;
-  }
-  if (calls.length > 0) place(0, 0);
-  return nodes;
+  const places = placeTree(0, (call) => children[call]);
+  return calls.map((_, call) => ({ call, ...places.get(call)! }));
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { RecordedNode, Recording } from "./api";
+import { ArrowHeads, arrowHead } from "./ArrowHeads";
 import { type Edge, type NodePlan, MAX_NODES, isBackField, isPointer, planNodes } from "./nodes";
 import { readable } from "./shapes";
 
@@ -129,27 +130,11 @@ export function NodeDrawing({ recording, index }: { recording: Recording; index:
           role="img"
           aria-label={`${plan.nodes.length} linked nodes`}
         >
-          <defs>
-            {["edge-end", "edge-end-changed"].map((id) => (
-              <marker
-                key={id}
-                id={id}
-                viewBox="0 0 8 8"
-                refX={7.5}
-                refY={4}
-                markerWidth={8}
-                markerHeight={8}
-                markerUnits="userSpaceOnUse"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 0 L 8 4 L 0 8 z" />
-              </marker>
-            ))}
-          </defs>
+          <ArrowHeads />
           {plan.edges.map((edge) => {
             const oldField = before.get(edge.from)?.fields.find((field) => field.name === edge.field);
             const changed = oldField?.value !== `#${edge.to}`;
-            const arrow = `url(#${changed ? "edge-end-changed" : "edge-end"})`;
+            const arrow = arrowHead(changed);
             const position = /\[(.+)\]$/.exec(edge.field)?.[1]; // children[2] or next['c']
             const from = boxOf(edge.from);
             const to = boxOf(edge.to);

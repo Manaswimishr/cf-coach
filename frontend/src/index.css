@@ -859,6 +859,75 @@ table.grid {
   fill: #fff;
 }
 
+/* Graphs from adjacency lists */
+.graph-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.graph-node circle {
+  fill: #fff;
+  stroke: #8496a9;
+  stroke-width: 1.5;
+}
+
+.graph-node.marked circle,
+.marked-sample {
+  fill: #cfe9d8;
+  background: #cfe9d8;
+}
+
+.marked-sample {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1px solid #8496a9;
+  border-radius: 50%;
+  vertical-align: -0.1rem;
+}
+
+.graph-node.waiting circle {
+  stroke: var(--blue);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.graph-node.pointed circle {
+  stroke: var(--blue);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+.graph-node.current circle {
+  stroke-width: 4;
+}
+
+.graph-node text {
+  font: 700 13px var(--code-font);
+  fill: var(--ink);
+}
+
+.graph-node .graph-label,
+.graph-node .graph-value {
+  font-size: 12.5px;
+  fill: var(--blue);
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.graph-node .graph-value {
+  font-size: 11px;
+  font-weight: 400;
+  fill: var(--ink);
+}
+
+.graph-node .graph-value.changed {
+  font-weight: 700;
+  fill: var(--blue);
+}
+
 .call-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

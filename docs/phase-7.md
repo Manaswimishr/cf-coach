@@ -1,6 +1,6 @@
 # Phase 7: recursion, trees and graphs
 
-**Status:** steps 1 and 2 of 4 are done: recursion, linked lists and trees. Graphs and the interview questions follow.
+**Status:** steps 1 to 3 of 4 are done: recursion, linked lists and trees, graphs. The interview questions follow.
 
 ## Step 1: recursion
 
@@ -91,8 +91,57 @@ change. If a node is put into the list, it moves to its place.
 1,000 steps with a tree of 48 nodes took 3 seconds in our test, 5 seconds with a text in each node. The limit is 10 seconds.
 A node whose bytes are the same as before is not read again.
 
+## Step 3: graphs
+
+An adjacency list such as `vector<int> adj[200005]` or `vector<vector<pair<int, int>>> adj(n)` is drawn as circles and lines.
+Try `visualizer/examples/graph_dfs.cpp` and `visualizer/examples/dijkstra.cpp`. Their input is in the comment at the top.
+
+- **`adj[u]` in the code:** `u` is written above its node, with a thick border. The edge to `v` in `for (int v : adj[u])` is blue.
+- **`visited[u]`** colors the node green. **`dist[u]`** and other arrays with the same index are written beside it.
+- **A dashed border** is the node of a call that waits. In a depth-first search, these nodes are the way back to the start.
+- **Lines and arrows:** a plain line if both directions exist, an arrow if only one does. If both exist with different weights,
+  there are two curved arrows.
+
+The recording did not need a new format: it is the same table of rows as before. Only the drawing is new.
+
+### Graph or grid?
+
+`vector<vector<int>>` can be a graph or a table. First, every number must be a possible node: not negative, and smaller
+than the number of rows. Then the name decides: `adj`, `graph`, `g`, `tree`, `children` and similar names start as a
+graph, all others as a grid. A button switches, and the choice is kept until the page is reloaded.
+
+### Which nodes are drawn?
+
+- `adj(n)`: all of them. The size says how many there are.
+- `adj[200005]`: only nodes that have an edge, or whose list the program looks at. So `dfs(6)` shows node 6, even if it has no
+  edges. Lines that only fill the list do not count, because before `cin >> u`, `u` contains garbage.
+- Node 0 only if it has an edge, because most graphs here count from 1.
+
+### Places
+
+The page looks at the edges of the whole run and computes the places once. So the nodes never move, only the edges
+appear. Every connected part is found with a depth-first search. If it has one edge less than nodes, it is a tree and gets levels.
+Otherwise its nodes are put on a circle, in the order of the search.
+
+### Speed
+
+With large global arrays, the recorder made the same 100 numbers into texts at every step. Now it compares the bytes
+in memory with those of the last time, and uses the old texts again if they are the same. A run of 476 steps went from 4.6 to
+1.2 seconds inside GDB.
+
+### Three bugs that we found on the way
+
+- `bool visited[200005]` was shown as "?", because one byte per item looked like a text.
+- Inside a lambda, variables of `main` that it does not use were shown with garbage.
+- Lambdas and `std::function` variables showed their inside. Now they are "a function".
+
 ## Limits
 
+- Graphs: at most 20 nodes, with numbers up to 20. The page says so if there are more.
+- An adjacency matrix (`int adj[5][5]`), `map` and `set` as lists, and lists of edges stay as they are, without a graph.
+- In pairs, the first number is the node and the second one the weight. `{weight, node}` gives a wrong or no graph.
+- In a graph that counts from 0, node 0 is missing if it has no edges.
+- Many steps with several global arrays of 200005 can reach the 2 MB limit of the recording. Smaller arrays help.
 - At most 50 nodes per step. The page says so if there are more.
 - A pointer that was never set, or whose node was deleted, can show a node with nonsense values. If the
   memory cannot be read, the node shows "?". C++ does not tell us which pointers are valid.
