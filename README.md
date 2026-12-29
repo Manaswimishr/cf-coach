@@ -1,10 +1,10 @@
 # CF Coach
 
 A Codeforces practice coach. Enter a handle to see your focus areas and strengths, and get problem
-recommendations. A C++ code visualizer follows in a later phase.
+recommendations. A visualizer replays C++ code line by line.
 
-**Status:** Phases 0 to 5.5 are done: setup, data collection, profile page, dashboard, models,
-recommendations and user accounts. See [CLAUDE.md](CLAUDE.md) for the full plan.
+**Status:** Phases 0 to 6 are done: setup, data collection, profile page, dashboard, models,
+recommendations, user accounts and the visualizer core. See [CLAUDE.md](CLAUDE.md) for the full plan.
 
 **New computer with nothing installed?** Follow [docs/setup-guide.md](docs/setup-guide.md) instead
 of this page. It goes step by step, with a check after each step.
@@ -164,7 +164,7 @@ alembic -c backend/alembic.ini upgrade head
 npm install --prefix frontend
 ```
 
-## Visualizer (Phase 6, in progress)
+## Visualizer
 
 Replays a C++ program line by line. Docker must be running. From the repo root, the same on Windows: build
 the image once, and again after a change in `visualizer`:
@@ -175,6 +175,9 @@ docker build -t cf-coach-visualizer visualizer
 
 Then start the backend and the frontend, sign in with a verified handle and open **Visualizer** at the top of
 the page (http://localhost:5173/#visualizer).
+
+Programs to try are in `visualizer/examples`: `sorting.cpp`, `binary_search.cpp` and `paths.cpp` (a grid). Copy one
+into the editor. The input is in the comment at the top, if it needs one.
 
 Without the page, in a terminal with the virtual environment activated:
 
@@ -191,6 +194,12 @@ your collected data. From `backend`, with the virtual environment activated:
 
 ```bash
 pytest
+```
+
+The frontend has tests for the rules behind the drawings. They need Node.js 22.18 or newer. From the repo root:
+
+```bash
+npm test --prefix frontend
 ```
 
 The visualizer has its own tests. They need its Docker image (see below), but no database. They run real

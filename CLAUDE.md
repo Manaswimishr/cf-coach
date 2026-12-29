@@ -13,8 +13,7 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 4: Models (final test done once: similar users 24.2% vs popular in range 13.5%)
 - [x] Phase 5: Recommendations in the app
 - [x] Phase 5.5: User accounts (real Google and GitHub sign-in is checked on the user's machine)
-- [ ] Phase 6: in progress. Steps 1 to 3 of 4 are done (container image, GDB script, backend endpoint, editor and
-  step controls). Next is step 4, only after the user says continue.
+- [x] Phase 6: Visualizer core
 - [ ] Phases 7-8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
@@ -294,6 +293,8 @@ Decided and built:
 - Frontend: `monaco-editor` and `@monaco-editor/react`, served by our app and not from a CDN.
 - The page is `#visualizer` (`Visualizer.tsx`, `CodeEditor.tsx`, `Replay.tsx`, `recording.ts`). File names in
   `frontend/src` must differ by more than upper and lower case, because of Windows.
+- Drawings: `shapes.ts` decides, `ArrayDrawing.tsx` draws, with HTML and CSS only. An arrow needs `a[i]` in the
+  code (plus the two ends of a binary search). Tests of these rules: `npm test` in `frontend`.
 - Host: a normal Linux VM, chosen in Phase 8. Test GDB there first.
 - Only the variables of the running function are shown. The call stack is Phase 7.
 - After a change in `visualizer`, build the image again. Its tests: `python -m pytest visualizer/tests`.

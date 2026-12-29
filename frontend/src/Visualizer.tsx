@@ -97,8 +97,9 @@ export function Visualizer({ handle }: { handle: string }) {
           <section className="card">
             <h2>Watch your program run</h2>
             <p className="muted">
-              Press Run, then move through the steps with the buttons, the slider or the left and
-              right arrow keys.
+              Press Run, then press Play, or move through the steps with the buttons, the slider
+              or the left and right arrow keys. Write a[i] in your code to see an arrow from i to
+              its box.
             </p>
           </section>
         )}
@@ -109,7 +110,7 @@ export function Visualizer({ handle }: { handle: string }) {
           </section>
         )}
         {run && steps.length > 0 && (
-          <Replay recording={run.recording} index={index} onMove={setIndex} />
+          <Replay code={run.code} recording={run.recording} index={index} onMove={setIndex} />
         )}
       </div>
     </div>

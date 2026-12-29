@@ -2,7 +2,8 @@ import type { ArrayValue, Recording, Step, Value, Variable } from "./api";
 
 /** Pure functions that turn a recording into what the page shows at one step. */
 
-export type ShownVariable = Variable & { changed: boolean };
+/** `before` is missing if the variable is new. */
+export type ShownVariable = Variable & { changed: boolean; before?: Value };
 
 /**
  * The variables of a step. `changed` compares them with the last earlier step of the same function,
@@ -10,11 +11,14 @@ export type ShownVariable = Variable & { changed: boolean };
  */
 export function variablesAt(steps: Step[], index: number): ShownVariable[] {
   const step = steps[index];
-  const before = steps.slice(0, index).findLast((earlier) => earlier.function === step.function);
-  const old = new Map(before?.variables.map((v) => [v.name, JSON.stringify(v.value)]));
+  const before = steps.findLast((earlier, i) => i < index && earlier.function === step.function);
+  const old = new Map(before?.variables.map((v) => [v.name, v.value]));
   return step.variables.map((variable) => ({
     ...variable,
-    changed: before !== undefined && old.get(variable.name) !== JSON.stringify(variable.value),
+    before: old.get(variable.name),
+    changed:
+      before !== undefined &&
+      JSON.stringify(old.get(variable.name)) !== JSON.stringify(variable.value),
   }));
 }
 
@@ -47,7 +51,10 @@ export function shortType(type: string): string {
       start = short.indexOf(`, ${name}<`);
     }
   }
-  return short.replaceAll("basic_string<char>", "string");
+  return short
+    .replaceAll("basic_string<char>", "string")
+    .replace(/\b(stack|queue)<(.+), deque<\2>>/g, "$1<$2>") // the default container
+    .replace(/\bpriority_queue<(.+), vector<\1>>/g, "priority_queue<$1>");
 }
 
 /** The position of the > that belongs to the first < after `start`. */

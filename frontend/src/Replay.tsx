@@ -1,32 +1,68 @@
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Recording } from "./api";
-import { outputAt, shortType, valueText, variablesAt } from "./recording";
+import { outputAt } from "./recording";
+import { VariableList } from "./VariableList";
 
-type Props = { recording: Recording; index: number; onMove: (index: number) => void };
+type Props = {
+  code: string; // the code that was recorded
+  recording: Recording;
+  index: number;
+  onMove: (index: number) => void;
+};
+
+const SPEEDS = [
+  { name: "Slow", milliseconds: 1500 },
+  { name: "Normal", milliseconds: 700 },
+  { name: "Fast", milliseconds: 250 },
+];
 
 /** The controls, the variables and the output of one step. */
-export function Replay({ recording, index, onMove }: Props) {
+export function Replay({ code, recording, index, onMove }: Props) {
   const { steps } = recording;
   const last = steps.length - 1;
   const step = steps[index];
   const slider = useRef<HTMLInputElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(700);
 
   // After a run, the arrow keys work at once.
-  useEffect(() => slider.current?.focus({ preventScroll: true }), [recording]);
+  useEffect(() => {
+    setPlaying(false);
+    slider.current?.focus({ preventScroll: true });
+  }, [recording]);
 
+  // Playing: wait, then go one step. The new step starts this again, until the last one.
+  useEffect(() => {
+    if (!playing) return;
+    if (index === last) {
+      setPlaying(false);
+      return;
+    }
+    const timer = setTimeout(() => onMove(index + 1), speed);
+    return () => clearTimeout(timer);
+  }, [playing, index, last, speed, onMove]);
+
+  /** A step that the user chose. It stops the playing. */
   function move(to: number) {
+    setPlaying(false);
     onMove(Math.min(Math.max(to, 0), last));
+  }
+
+  function togglePlaying() {
+    if (!playing && index === last) onMove(0); // play it again
+    setPlaying(!playing);
   }
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (event.target instanceof HTMLSelectElement) return; // the arrow keys choose the speed there
     event.preventDefault(); // the slider would move a second time
     move(event.key === "ArrowLeft" ? index - 1 : index + 1);
   }
 
   return (
     <div className="replay" onKeyDown={onKeyDown}>
-      <section className="card">
+      <section className="card controls">
         <h2>
           Step {index + 1} of {steps.length}
         </h2>
@@ -34,6 +70,7 @@ export function Replay({ recording, index, onMove }: Props) {
           {index === last ? lastStepText(recording) : `Line ${step.line} runs next.`}
           {step.function !== "main" && ` You are in ${step.function ?? "a function"}.`}
         </p>
+        <code className="next-line">{code.split("\n")[step.line - 1]?.trim()}</code>
         <input
           ref={slider}
           type="range"
@@ -44,6 +81,9 @@ export function Replay({ recording, index, onMove }: Props) {
           onChange={(event) => move(Number(event.target.value) - 1)}
         />
         <div className="actions">
+          <button type="button" className="play" disabled={last === 0} onClick={togglePlaying}>
+            {playing ? "Pause" : "Play"}
+          </button>
           <button type="button" aria-disabled={index === 0} onClick={() => move(0)}>
             First
           </button>
@@ -56,11 +96,22 @@ export function Replay({ recording, index, onMove }: Props) {
           <button type="button" aria-disabled={index === last} onClick={() => move(last)}>
             Last
           </button>
+          <select
+            aria-label="Speed"
+            value={speed}
+            onChange={(event) => setSpeed(Number(event.target.value))}
+          >
+            {SPEEDS.map(({ name, milliseconds }) => (
+              <option key={name} value={milliseconds}>
+                {name}
+              </option>
+            ))}
+          </select>
         </div>
       </section>
       <section className="card">
         <h2>Variables</h2>
-        <Variables recording={recording} index={index} />
+        <VariableList code={code} steps={steps} index={index} />
       </section>
       <section className="card">
         <h2>Output</h2>
@@ -73,23 +124,4 @@ export function Replay({ recording, index, onMove }: Props) {
 function lastStepText(recording: Recording): string {
   // Any other ending is explained above the controls during the whole replay.
   return recording.status === "finished" ? recording.message : "This is the last recorded step.";
-}
-
-function Variables({ recording, index }: { recording: Recording; index: number }) {
-  const variables = variablesAt(recording.steps, index);
-  if (variables.length === 0) return <p className="muted">None yet.</p>;
-  return (
-    <dl className="variables">
-      {variables.map((variable) => (
-        <div key={variable.name} className={variable.changed ? "changed" : ""}>
-          <dt>
-            <strong>{variable.name}</strong> {shortType(variable.type)}
-            {variable.scope === "global" && ", global"}
-            {variable.changed && <span className="changed-label">changed</span>}
-          </dt>
-          <dd>{valueText(variable.value)}</dd>
-        </div>
-      ))}
-    </dl>
-  );
 }

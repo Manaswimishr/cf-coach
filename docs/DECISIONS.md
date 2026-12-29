@@ -536,3 +536,17 @@ For each choice: what, why, and why not the main alternative.
 
 ### Variables are compared on the page, not in the recording
 - **Why:** "changed" follows from two steps that the page already has. Storing it would make the recording larger.
+
+### Arrows come from a text search for `a[i]`
+- **Why:** it is short, runs in the page and is easy to explain. It covers loops, two pointers and grids.
+- **Why not a real C++ parser:** much more code and a large package, for a few rare cases.
+- **Why not "every small number gets an arrow":** `n` or a counter would point at boxes without a reason.
+
+### Own drawings with HTML and CSS, no drawing package
+- **Why:** boxes in a row and a table are what HTML does by itself. Text can be selected, and screen readers can read
+  it. Trees and graphs in Phase 7 need lines, so SVG will be considered there.
+
+### Frontend tests with the test runner of Node.js
+- **What:** `npm test` checks the rules in `shapes.ts` and `recording.ts`.
+- **Why:** it is part of Node.js, so no new package. It can only test functions without page elements. The page itself
+  was checked in a real browser by hand.
