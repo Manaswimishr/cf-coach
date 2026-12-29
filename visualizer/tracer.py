@@ -9,8 +9,13 @@ import itertools
 import json
 import os
 import re
+import sys
 
 import gdb
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # GDB does not do this by itself
+
+from nodes import NodeReader  # noqa: E402
 
 SOURCE = "main.cpp"
 MAX_STEPS = 1000
@@ -30,6 +35,9 @@ def read_value(value, depth=0):
     """A C++ value as something that JSON can store: a text, or {"length": ..., "items": [...]}."""
     if value.type.strip_typedefs().code in (gdb.TYPE_CODE_REF, gdb.TYPE_CODE_RVALUE_REF):
         value = value.referenced_value()
+    node_text = NODES.text(value, inside_array=depth > 0)
+    if node_text is not None:
+        return node_text
     if depth < 2:  # deeper levels of a 3D array are shown as text
         array = read_array(value)
         if array is not None:
@@ -63,6 +71,9 @@ def read_array(value):
     length = re.search(r"(?:length|with) (\d+)", str(printer.to_string()))
     # vector<bool> gives Python values, and gdb.Value makes them the same as all others.
     return int(length[1]) if length else 0, (gdb.Value(item) for _, item in printer.children())
+
+
+NODES = NodeReader(read_array)
 
 
 # --- The variables of one step ---
@@ -114,7 +125,7 @@ def read_variables(frame, local_symbols, global_symbols, call):
             value = symbol.value(frame)
             if value.type.strip_typedefs().code == gdb.TYPE_CODE_ARRAY:
                 call.arrays.add(place_of_array(value))
-            elif symbol.is_argument:
+            elif symbol.is_argument and NODES.text(value) is None:
                 value = array_behind(value, call.arrays) or value
             value = read_value(value)
         except Exception:  # broken data can cause any error in a pretty printer
@@ -172,8 +183,18 @@ def simple_text(value):
     return value.format_string()
 
 
+def short_text(value):
+    """The text of a simple value, or "#3" for a pointer to a node. None for everything else."""
+    if value.type.strip_typedefs().code == gdb.TYPE_CODE_REF:
+        value = value.referenced_value()
+    text = simple_text(value)
+    if text is None and plain_type(value.type).endswith("*"):
+        text = NODES.text(value)
+    return text if text is None or len(text) <= 20 else None
+
+
 def describe_arguments(frame):
-    """fib(4) or merge_sort(a, 0, 3): the value of a simple argument, the name of any other."""
+    """fib(4), insert(#1, 5) or merge_sort(a, 0, 3): the value of a simple argument, the name of any other."""
     block = frame.block()
     while block.function is None:
         block = block.superblock
@@ -181,7 +202,7 @@ def describe_arguments(frame):
     for symbol in block:
         if symbol.is_argument and symbol.name != "this" and not symbol.name.startswith("__"):
             try:
-                texts.append(simple_text(symbol.value(frame)) or symbol.name)
+                texts.append(short_text(symbol.value(frame)) or symbol.name)
             except gdb.error:
                 texts.append(symbol.name)
     return texts[:MAX_ARGUMENTS]
@@ -193,11 +214,33 @@ def function_name(frame):
     if not name.startswith("operator()"):
         return re.match(r"(?:.*operator\(\))|[^(]*", name)[0][:MAX_TEXT]
     # A lambda has no name. Take the one from "auto dfs = [&](int node) {".
-    first_line = gdb.find_pc_line(frame.function().value().address).line
-    with open(SOURCE, encoding="utf-8", errors="replace") as file:
-        text = next(itertools.islice(file, first_line - 1, None), "")
-    named = re.search(r"(\w+)\s*=\s*\[", text)
+    named = re.search(r"(\w+)\s*=\s*\[", source_line(first_line_of_function(frame)))
     return named[1][:MAX_TEXT] if named else "lambda"
+
+
+def source_line(number):
+    with open(SOURCE, encoding="utf-8", errors="replace") as file:
+        return next(itertools.islice(file, number - 1, None), "")
+
+
+def first_line_of_function(frame):
+    return gdb.find_pc_line(int(frame.function().value().address)).line
+
+
+def is_small_constructor(frame):
+    """A constructor or destructor on one line, or one that the compiler wrote.
+
+    Nobody wants to step into "Node(int k) : key(k) {}", and it would fill the call tree.
+    """
+    if frame.function() is None or not re.search(r"\b(\w+)(<.*>)?::~?\1$", function_name(frame)):
+        return False
+    block = frame.block()
+    while block.function is None:
+        block = block.superblock
+    first_line = first_line_of_function(frame)
+    is_one_line = gdb.find_pc_line(block.end - 1).line == first_line
+    # The compiler's own constructor belongs to the line "struct Node {".
+    return is_one_line or re.search(r"\b(struct|class)\b", source_line(first_line)) is not None
 
 
 class Call:
@@ -208,6 +251,8 @@ class Call:
         self.frame = frame
         self.arrays = arrays  # places of the arrays that this call and its callers know
         self.already_there = set()  # its variables at its last step
+        self.pointers = {}  # the nodes that its variables pointed to at its last step
+        self.pointers_of_callers = {}
 
 
 class EndOfCall(gdb.FinishBreakpoint):
@@ -224,7 +269,7 @@ class EndOfCall(gdb.FinishBreakpoint):
         # Stop only if the caller continues with a new line, as after "dfs(child);". GDB would step
         # over that line. In the middle of a line, as in "f(1) + f(2)", there is nothing to show.
         caller = gdb.selected_frame()
-        return is_our_code(caller) and caller.find_sal().pc == caller.pc()
+        return is_our_code(caller) and is_at_start_of_line(caller)
 
 
 class StartOfLambda(gdb.Breakpoint):
@@ -267,6 +312,10 @@ def is_our_code(frame):
     return symtab is not None and os.path.basename(symtab.filename) == SOURCE
 
 
+def is_at_start_of_line(frame):
+    return frame.find_sal().pc == frame.pc()
+
+
 class Recorder:
     def __init__(self, trace_path, output_path):
         self.trace = open(trace_path, "w", encoding="utf-8")
@@ -303,6 +352,8 @@ class Recorder:
         caller = self.open_calls[-1] if self.open_calls else None
         call = Call(self.number_of_calls, frame, set(caller.arrays) if caller else set())
         self.number_of_calls += 1
+        if caller:  # so that the page can show the whole tree while a function works on a part of it
+            call.pointers_of_callers = caller.pointers_of_callers | caller.pointers
         self.write(
             {
                 "function": function_name(frame),
@@ -322,7 +373,7 @@ class Recorder:
             return
         del self.open_calls[self.open_calls.index(call) :]
         value = breakpoint.return_value  # None for void
-        text = simple_text(value) if value is not None else None
+        text = short_text(value) if value is not None else None
         if text is not None:
             self.write({"ended": call.number, "result": text})
 
@@ -340,6 +391,14 @@ class Recorder:
             if not is_our_code(frame):
                 gdb.execute("finish", to_string=True)  # run until it returns
                 continue
+            if is_small_constructor(frame):
+                gdb.execute("finish", to_string=True)
+                if self.exited or self.stopped_by is not None:
+                    continue
+                frame = gdb.selected_frame()
+                if is_our_code(frame) and not is_at_start_of_line(frame):
+                    gdb.execute("step", to_string=True)  # the rest of the line with "new Node(5)"
+                continue
             if steps == MAX_STEPS:
                 return "step_limit"
             if self.trace.tell() > MAX_TRACE_BYTES:
@@ -353,11 +412,15 @@ class Recorder:
             line = frame.find_sal().line
             call = self.running_call(frame)
             local_symbols = visible_symbols(frame, line, call.already_there)
+            NODES.found = {}
+            variables = read_variables(frame, local_symbols, global_symbols, call)
+            call.pointers = NODES.found
             self.write(
                 {
                     "line": line,  # the line that runs next
                     "call": call.number,
-                    "variables": read_variables(frame, local_symbols, global_symbols, call),
+                    "variables": variables,
+                    "nodes": NODES.read_nodes(call.pointers | call.pointers_of_callers),
                     "output_bytes": output_bytes,  # printed until now
                 }
             )

@@ -39,7 +39,7 @@ function missingItems(array: ArrayValue): string {
 }
 
 // Parts that C++ fills in by itself. Nobody writes them.
-const DEFAULTS = ["allocator", "less", "hash", "equal_to", "char_traits"];
+const DEFAULTS = ["allocator", "less", "hash", "equal_to", "char_traits", "default_delete"];
 
 /** "std::vector<int, std::allocator<int> >" becomes "vector<int>". */
 export function shortType(type: string): string {

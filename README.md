@@ -177,8 +177,7 @@ Then start the backend and the frontend, sign in with a verified handle and open
 the page (http://localhost:5173/#visualizer).
 
 Programs to try are in `visualizer/examples`: `sorting.cpp`, `binary_search.cpp`, `paths.cpp` (a grid), `fibonacci.cpp`
-and `merge_sort.cpp` (recursion). Copy one
-into the editor. The input is in the comment at the top, if it needs one.
+and `merge_sort.cpp` (recursion), `linked_list.cpp` and `search_tree.cpp` (pointers). Copy one into the editor. The input is in the comment at the top, if it needs one.
 
 Without the page, in a terminal with the virtual environment activated:
 

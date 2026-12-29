@@ -3,6 +3,7 @@ import type { Recording } from "./api";
 import { CallStack } from "./CallStack";
 import { CallTree } from "./CallTree";
 import { callLabel, MAX_DRAWN_CALLS } from "./calls";
+import { NodeDrawing } from "./NodeDrawing";
 import { outputAt } from "./recording";
 import { VariableList } from "./VariableList";
 
@@ -112,6 +113,12 @@ export function Replay({ code, recording, index, onMove }: Props) {
           </select>
         </div>
       </section>
+      {steps.some((other) => other.nodes.length > 0) && (
+        <section className="card">
+          <h2>Linked nodes</h2>
+          <NodeDrawing recording={recording} index={index} />
+        </section>
+      )}
       {calls.length > 1 && calls.length <= MAX_DRAWN_CALLS && (
         <section className="card">
           <h2>Call tree</h2>

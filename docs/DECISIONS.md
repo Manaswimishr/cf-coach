@@ -564,3 +564,27 @@ For each choice: what, why, and why not the main alternative.
 
 ### No call tree above 60 calls
 - **Why:** nobody can read it. The call stack still shows the path to the running call.
+
+### A node is a struct that can lead to its own type
+- **Why:** it does not depend on names such as `Node` or `next`, and it works for tries and smart pointers.
+- **Why not every struct with a pointer:** a struct that only holds the head of a list is a variable, not a node.
+
+### Steps store only new and changed nodes
+- **Why:** most steps change no node. The page builds the full state from the steps before.
+- **Why not all nodes at every step:** 1,000 steps with 50 nodes could pass the limit of 2 MB.
+- **The page stops at the same 50 nodes, in the same order, as the container.** Nodes behind this limit are not read again, so
+  what we know about them could be out of date.
+
+### Lists are rows, everything else is a tree with extra lines
+- **What:** a circle in a list is an arrow back to its start. A shared child is drawn once, with a dashed second line.
+- **Why not the free graph layout of the plan for these cases:** the order of the nodes stays visible, and there are two
+  layouts to explain, not three. Graphs from adjacency lists get their own drawing in step 3.
+- **Names decide what leads back** (`prev`, `parent` and a few more). The types cannot tell: `prev` and `next` have the same one.
+
+### The nodes of a list stay while it is turned around
+- **Why:** then one sees that only the arrows change, which is the idea of the algorithm. A new order at every step
+  hides it.
+
+### Tree layout of our own
+- **Why:** each leaf gets the next free column, and a parent is in the middle above its children. That is 20 lines.
+- **Why not a graph package:** it would be one more dependency that we cannot explain in depth.

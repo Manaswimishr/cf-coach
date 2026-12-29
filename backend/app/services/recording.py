@@ -36,6 +36,19 @@ class Variable(Checked):
     value: str | Array
 
 
+class NodeField(Checked):
+    name: str
+    value: str  # "#3" is a pointer to node 3
+
+
+class Node(Checked):
+    """A node of a linked list or a tree."""
+
+    number: Count
+    type: str
+    fields: Annotated[list[NodeField], Field(max_length=40)]  # empty if it could not be read
+
+
 class Call(Checked):
     """One call of a function. Its number is its position in Recording.calls."""
 
@@ -49,6 +62,7 @@ class Step(Checked):
     line: Annotated[int, Field(ge=1)]  # runs next
     call: Count  # the number of the running call
     variables: Annotated[list[Variable], Field(max_length=50)]
+    nodes: Annotated[list[Node], Field(max_length=50)]  # only new and changed ones
     output_length: Count  # characters printed until now
 
 

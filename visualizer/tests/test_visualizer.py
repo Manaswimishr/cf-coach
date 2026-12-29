@@ -227,6 +227,101 @@ def test_very_deep_recursion():
     assert len(result["calls"]) > 400
 
 
+# --- Linked lists and trees ---
+
+
+def nodes_at_end(result):
+    """number -> {field: text}. Every step has only the new and changed nodes."""
+    nodes = {}
+    for step in result["steps"]:
+        for node in step["nodes"]:
+            nodes[node["number"]] = {f["name"]: f["value"] for f in node["fields"]}
+    return nodes
+
+
+def test_a_tree_is_built_by_recursion():
+    before = """struct Node { int key; Node *left = nullptr, *right = nullptr; Node(int k) : key(k) {} };
+Node *insert(Node *node, int key) {
+if (!node) return new Node(key);
+if (key < node->key) node->left = insert(node->left, key);
+else node->right = insert(node->right, key);
+return node;
+}
+"""
+    result = run_main("Node *root = insert(nullptr, 5);\ninsert(root, 3);\nreturn 0;", before=before)
+    # The constructor is not a call that anybody wants to see.
+    assert labels(result) == [
+        "main()", "insert(nullptr, 5) = #1", "insert(#1, 3) = #1", "insert(nullptr, 3) = #2",
+    ]  # fmt: skip
+    assert nodes_at_end(result) == {
+        1: {"key": "5", "left": "#2", "right": "nullptr"},
+        2: {"key": "3", "left": "nullptr", "right": "nullptr"},
+    }
+    assert values(result["steps"][-1])["root"] == "#1"
+    assert sum(len(s["nodes"]) for s in result["steps"]) <= 4  # not repeated at every step
+
+
+def test_nodes_in_many_forms():
+    before = """struct ListNode { int val; ListNode *next; };
+struct Trie {
+Trie *next[26] = {};
+bool end = false;
+};
+struct Smart { string s; unique_ptr<Smart> next; };
+struct Graph { int id; vector<Graph *> to; };
+struct Plain { int x; };
+struct List { ListNode *head = nullptr; int size = 0;
+void push(int v) {
+head = new ListNode{v, head};
+size++;
+}
+};
+"""
+    result = run_main(
+        """ListNode dummy{0, nullptr};
+ListNode *tail = &dummy;
+tail->next = new ListNode{1, nullptr};
+List list;
+list.push(4);
+Trie *t = new Trie();
+t->next[2] = new Trie();
+auto u = make_unique<Smart>();
+u->s = "hi";
+u->next = make_unique<Smart>();
+Graph a{1}, b{2};
+a.to = {&b, &a};
+Plain *p = new Plain{7};
+queue<ListNode *> q;
+q.push(tail);
+return 0;""",
+        before=before,
+    )
+    assert result["status"] == "finished", result["message"]
+    found = values(result["steps"][-1])
+    nodes = nodes_at_end(result)
+    at = lambda text: nodes[int(text[1:])]  # noqa: E731
+    assert found["dummy"] == found["tail"] and at(at(found["tail"])["next"])["val"] == "1"
+    assert found["list"].startswith("{head = #") and found["list"].endswith(", size = 1}")
+    assert at(at(found["t"])["next['c']"]) == {"end": "false"}
+    assert at(found["u"])["s"] == '"hi"' and at(at(found["u"])["next"])["next"] == "nullptr"
+    assert at(found["a"]) == {"id": "1", "to[0]": found["b"], "to[1]": found["a"]}
+    assert found["p"] == "→ {x = 7}"
+    assert found["q"] == [found["tail"]]
+
+
+def test_wrong_pointers_and_many_nodes():
+    before = "struct Node { int v; Node *next; };\n"
+    result = run_main(
+        "Node *wrong = (Node *)12345;\nNode *head = nullptr;\nfor (int i = 0; i < 60; i++) {\n"
+        "head = new Node{i, head};\n}\nreturn 0;",
+        before=before,
+    )
+    assert result["status"] == "finished"
+    nodes = nodes_at_end(result)
+    assert nodes[int(values(result["steps"][-1])["wrong"][1:])] == {}
+    assert max(len(s["nodes"]) for s in result["steps"]) <= 50
+
+
 # --- How it can end ---
 
 

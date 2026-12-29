@@ -20,6 +20,7 @@ from app.services import sandbox
 ADDRESS = "/users/owner/visualizer"
 STEP = {
     "line": 3, "call": 0, "output_length": 0,
+    "nodes": [{"number": 1, "type": "Node", "fields": [{"name": "next", "value": "#2"}]}],
     "variables": [
         {"name": "n", "type": "int", "scope": "local", "value": "5"},
         {"name": "a", "type": "int [200]", "scope": "global",
@@ -164,6 +165,7 @@ def changed(**changes):
     changed(steps=[STEP] * 1001),
     changed(steps=[STEP | {"line": 0}]),
     changed(steps=[STEP | {"call": 2}]),
+    changed(steps=[STEP | {"nodes": STEP["nodes"] * 51}]),
     changed(calls=[]),
     changed(calls=[MAIN, FIB | {"caller": 1}]),  # it would be its own caller
     changed(calls=[MAIN, FIB | {"caller": None}]),

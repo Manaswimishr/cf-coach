@@ -1,6 +1,6 @@
 # Phase 7: recursion, trees and graphs
 
-**Status:** step 1 of 4 is done: recursion. Linked lists and trees, graphs, and the interview questions follow.
+**Status:** steps 1 and 2 of 4 are done: recursion, linked lists and trees. Graphs and the interview questions follow.
 
 ## Step 1: recursion
 
@@ -53,7 +53,51 @@ standard library, which we step over. So we set a breakpoint in each lambda, and
 GDB lost the program after a `throw`, and the recording ended early. Now it stops at the `catch`. The calls in between have
 ended without a result.
 
+## Step 2: linked lists and trees
+
+The card "Linked nodes" draws everything that a pointer variable can reach. `head`, `cur` and `root` are written above their
+node, as `i` and `j` are for arrays. Blue names belong to the running call, grey ones to calls that wait for it.
+Try `visualizer/examples/linked_list.cpp` and `visualizer/examples/search_tree.cpp`.
+
+### What is a node?
+
+A struct or class of your own code that can lead to its own type again. `struct Node { int v; Node *next; }` can. This
+also works through an array (`Trie *next[26]`), a `vector<Node *>` or a `unique_ptr<Node>`. The name of the struct does not
+matter.
+
+### What is recorded
+
+Every address gets a small number when we first see it. A pointer is then written as `#3`, and a node once with its fields:
+
+```json
+{"number": 3, "type": "Node", "fields": [{"name": "key", "value": "8"}, {"name": "left", "value": "nullptr"}]}
+```
+
+The script starts at the variables and follows the pointers level by level (breadth-first search). It remembers which nodes
+it has seen, so a circle ends. A step stores only nodes that are new or have changed. The page puts them together.
+
+### How the page decides what to draw
+
+1. **At most one pointer forward in every node:** a list, from left to right. `prev` and `parent` do not count as forward:
+   they lead back to where we came from, so they become a second arrowhead.
+2. **Everything else:** a tree, from top to bottom. An empty left side keeps its space, so a right child is on the right.
+3. **A second way to a node** (a shared child or a circle in a tree) is a dashed line. Every node is drawn only once.
+
+If a list is turned around, the nodes stay where they are while every arrow leads to a neighbour. Only the arrows
+change. If a node is put into the list, it moves to its place.
+
+### Speed
+
+1,000 steps with a tree of 48 nodes took 3 seconds in our test, 5 seconds with a text in each node. The limit is 10 seconds.
+A node whose bytes are the same as before is not read again.
+
 ## Limits
+
+- At most 50 nodes per step. The page says so if there are more.
+- A pointer that was never set, or whose node was deleted, can show a node with nonsense values. If the
+  memory cannot be read, the node shows "?". C++ does not tell us which pointers are valid.
+- Trees that are stored in arrays (`tree[2 * i]`, `parent[v]`) are still shown as arrays.
+- Constructors on one line are stepped over, because they only fill in the fields.
 
 - More than 60 calls: no tree, only the stack. `fib(5)` has 15 calls, `fib(10)` has 177.
 - A deep stack shows the newest nine calls and `main`.

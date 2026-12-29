@@ -14,8 +14,8 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 5: Recommendations in the app
 - [x] Phase 5.5: User accounts (real Google and GitHub sign-in is checked on the user's machine)
 - [x] Phase 6: Visualizer core
-- [ ] Phase 7: in progress. Step 1 of 4 is done (call stack, call tree, `int a[]` arguments). Next is step 2
-  (linked lists and trees), only after the user says continue.
+- [ ] Phase 7: in progress. Steps 1 (recursion) and 2 (linked lists and trees) of 4 are done. Next is step 3
+  (graphs), only after the user says continue.
 - [ ] Phase 8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
@@ -307,8 +307,9 @@ Decided and built:
 - Step 1, built: `Recording.calls` has every call with its caller, arguments and result. A step stores only the number of
   its call. The variables of an older call come from its last step, and its card says "may be out of date".
 - Results only for numbers, bool, characters and enums. More than 60 calls: only the call stack, no tree.
-- Step 2: follow pointers, each node once, at most 50 nodes. One parent each and no loop: a tree. A chain: a row.
-  Anything else: a graph. Measure the time of tracing.
+- Step 2, built: `visualizer/nodes.py` follows pointers (`#3` = node 3), at most 50 nodes. A step stores only new and changed
+  nodes. `nodes.ts` decides, `NodeDrawing.tsx` draws: lists as rows, everything else as a tree with dashed extra lines.
+  Both files must keep the same limit and the same order (running call first, then from `main` on, level by level).
 - Step 3: adjacency lists, with weights for pairs. `adj[u]` marks node u, arrays with the same index (`visited[u]`,
   `dist[u]`) are shown next to the nodes. Guess grid or graph from the name, plus a Grid / Graph button. At most 20
   nodes. Nodes do not move during the replay. Decided by the user:

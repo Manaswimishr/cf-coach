@@ -781,6 +781,84 @@ table.grid {
   fill: #fff;
 }
 
+/* Linked lists and trees */
+.edge {
+  fill: none;
+  stroke: #66788c;
+  stroke-width: 1.5;
+}
+
+.edge.extra {
+  stroke-dasharray: 5 3;
+}
+
+.edge.changed {
+  stroke: var(--blue);
+  stroke-width: 2.5;
+}
+
+#edge-end {
+  fill: #66788c;
+}
+
+#edge-end-changed {
+  fill: var(--blue);
+}
+
+.node rect {
+  fill: #fff;
+  stroke: #8496a9;
+}
+
+.node .pointed {
+  fill: #e3effc;
+  stroke: var(--blue);
+}
+
+.node.changed rect {
+  fill: var(--blue);
+  stroke: var(--blue);
+}
+
+.node text,
+.edge-label {
+  font: 12.5px var(--code-font);
+  text-anchor: middle;
+  fill: var(--ink);
+}
+
+.edge-label,
+.node .node-label {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.node .node-number {
+  font-size: 10.5px;
+  fill: var(--muted);
+}
+
+.node .node-label,
+.node .node-null {
+  text-anchor: start;
+}
+
+.node .node-label {
+  font-weight: 700;
+  fill: var(--blue);
+}
+
+.node .node-label .waiting,
+.node .node-null {
+  font-weight: 400;
+  fill: var(--muted);
+}
+
+.node.changed text:not(.node-label, .node-null) {
+  fill: #fff;
+}
+
 .call-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

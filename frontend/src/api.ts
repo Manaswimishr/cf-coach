@@ -132,10 +132,17 @@ export type Call = {
   result: string | null; // null if there is none, or if it is not a simple value
 };
 
+/** "#3" is a pointer to node 3. */
+export type NodeField = { name: string; value: string };
+
+/** A node of a linked list or a tree. It has no fields if it could not be read. */
+export type RecordedNode = { number: number; type: string; fields: NodeField[] };
+
 export type Step = {
   line: number; // runs next
   call: number; // the running call
   variables: Variable[];
+  nodes: RecordedNode[]; // only the new and changed ones
   output_length: number; // characters printed until now
 };
 

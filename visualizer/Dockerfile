@@ -6,7 +6,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/visualizer
-COPY setup.cpp runner.py tracer.py ./
+COPY setup.cpp runner.py tracer.py nodes.py ./
 RUN g++ -std=gnu++20 -c setup.cpp -o setup.o
 
 # Not root. The number is written out because no such user has to exist.
