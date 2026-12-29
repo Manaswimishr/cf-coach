@@ -40,7 +40,7 @@ macOS / Linux:
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 alembic upgrade head
 ```
 
@@ -50,7 +50,7 @@ Windows (PowerShell):
 cd backend
 py -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 alembic upgrade head
 ```
 
@@ -140,7 +140,7 @@ collector is running in another terminal:
 
 ```bash
 git pull
-pip install -r backend/requirements-dev.txt
+python -m pip install -r backend/requirements-dev.txt
 alembic -c backend/alembic.ini upgrade head
 npm install --prefix frontend
 ```

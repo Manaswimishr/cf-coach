@@ -142,7 +142,7 @@ py -m venv .venv
 ```
 
 ```powershell
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 ```
 
 ```powershell
@@ -314,6 +314,7 @@ stop the database safely, use `docker compose stop`.
 | "Database connection problem ... Trying again" | the collector repairs this itself; nothing to do |
 | "Lost the database" | check that `docker compose ps` says `healthy`, then run the same command again |
 | "XGBoost Library (xgboost.dll) could not be loaded" | install the Microsoft Visual C++ Redistributable (x64) from Microsoft's website, then open a new terminal |
+| "No module named ..." although you installed it | `pip` belongs to another Python. Use `python -m pip install -r backend/requirements-dev.txt`, which always installs for the `python` you run |
 | "Stopped after several failures in a row" | Codeforces or your internet is down; wait, then use `--retry-failed` |
 | "PermissionError ... twin_pairs" | the file is open in Excel; close it and run `python scripts/link_twins.py` |
 | "Call limit exceeded" sometimes | normal, it retries by itself; if constant, check that no second copy is running |
