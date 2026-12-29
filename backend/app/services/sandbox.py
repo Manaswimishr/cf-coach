@@ -1,0 +1,110 @@
+"""Runs a user's C++ code in a Docker container that can do almost nothing.
+
+Everything that protects the computer is in this file. What happens inside the container is in
+/visualizer. The answer comes from a container in which foreign code ran, so it is not trusted: its
+size is limited here, and its content has to be checked before it is used.
+"""
+
+import json
+import subprocess
+import threading
+import uuid
+
+IMAGE = "cf-coach-visualizer"
+WHOLE_RUN_SECONDS = 25
+MAX_INPUT_BYTES = 64 * 1024  # for the code and for the input of the program
+MAX_ANSWER_BYTES = 4 * 1024 * 1024
+
+LIMITS = [
+    "--network=none",
+    "--read-only",  # the disk
+    # The only two places to write. They are in memory and disappear with the container.
+    "--tmpfs=/work:rw,exec,nosuid,nodev,size=64m,mode=1777",
+    "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777",
+    "--memory=512m",
+    "--memory-swap=512m",  # memory and swap together, so there is no swap
+    "--cpus=1",
+    "--pids-limit=64",  # processes
+    "--cap-drop=ALL",  # no special rights of the administrator
+    "--security-opt=no-new-privileges",  # and no way to get them
+    "--user=10001:10001",
+    "--log-driver=none",  # Docker would save the answer, with the user's data, on our disk
+]
+
+
+class SandboxError(Exception):
+    """The code could not be run, and that is not the fault of the code."""
+
+
+def run_code(code: str, program_input: str = "") -> dict:
+    """Compile and record a program. Returns status, message, steps and output."""
+    for text in (code, program_input):
+        if len(text.encode()) > MAX_INPUT_BYTES:
+            raise ValueError("The code and the input can have at most 64 KB each.")
+
+    name = f"cf-coach-run-{uuid.uuid4().hex}"
+    command = ["docker", "run", "--rm", "--interactive", "--pull=never", f"--name={name}"]
+    try:
+        process = subprocess.Popen(
+            [*command, *LIMITS, IMAGE],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+    except FileNotFoundError as error:
+        raise SandboxError("Docker is not installed.") from error
+
+    timed_out = threading.Event()
+
+    def stop() -> None:
+        # In this order: Docker cannot remove a container while its output waits for a reader.
+        process.kill()
+        remove_container(name)
+
+    def stop_late_run() -> None:
+        timed_out.set()
+        stop()
+
+    timer = threading.Timer(WHOLE_RUN_SECONDS, stop_late_run)
+    timer.start()
+    try:
+        try:
+            process.stdin.write(json.dumps({"code": code, "input": program_input}).encode())
+            process.stdin.close()
+        except OSError:
+            pass  # Docker stopped before it read everything. The reason is in its error text
+        # Never read without a limit: a hostile program could send data until our memory is full.
+        answer = process.stdout.read(MAX_ANSWER_BYTES + 1)
+        if len(answer) > MAX_ANSWER_BYTES:
+            raise SandboxError("The answer of the container is too large.")
+        problem = process.stderr.read(2000).decode(errors="replace")
+        exit_code = process.wait()
+    finally:
+        timer.cancel()
+        timer.join()  # if it is just stopping the run, wait until that is done
+        if process.poll() is None:  # we left early
+            stop()
+        process.stdout.close()
+        process.stderr.close()
+        process.wait()
+
+    if timed_out.is_set():
+        return failed("time_limit", "Stopped, because the run took too long.")
+    if "No such image" in problem:
+        raise SandboxError("The visualizer image is missing. Build it first.")
+    if exit_code == 137:  # killed by Linux
+        return failed("memory_limit", "Stopped because the program used too much memory.")
+    try:
+        return json.loads(answer)
+    except ValueError as error:
+        raise SandboxError(
+            f"The container gave no usable answer. Is Docker running? {problem.strip()}"
+        ) from error
+
+
+def failed(status: str, message: str) -> dict:
+    return {"status": status, "message": message, "steps": [], "output": ""}
+
+
+def remove_container(name: str) -> None:
+    subprocess.run(["docker", "rm", "--force", name], capture_output=True, check=False)

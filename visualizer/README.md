@@ -1,3 +1,16 @@
 # Visualizer
 
-Empty for now. The C++ code visualizer (Phases 6 and 7) goes here.
+Runs a C++ program line by line in a locked container and records its variables.
+
+| File | What it does |
+|---|---|
+| `Dockerfile` | the image: Ubuntu with g++, GDB and Python |
+| `runner.py` | first program in the container: compile, record, print the answer |
+| `tracer.py` | runs inside GDB: one line at a time, write down all variables |
+| `setup.cpp` | linked into every program, so that output appears at the line that prints it |
+| `try_it.py` | try it in a terminal, without the website |
+| `examples/` | small C++ programs |
+| `tests/` | real programs in the real container, also hostile ones |
+
+The container is started by `backend/app/services/sandbox.py`, which also holds all security limits.
+How to run it: [README](../README.md). How it works: [docs/phase-6.md](../docs/phase-6.md).

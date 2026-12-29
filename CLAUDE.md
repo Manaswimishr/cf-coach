@@ -13,7 +13,9 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 4: Models (final test done once: similar users 24.2% vs popular in range 13.5%)
 - [x] Phase 5: Recommendations in the app
 - [x] Phase 5.5: User accounts (real Google and GitHub sign-in is checked on the user's machine)
-- [ ] Phases 6-8: not started. Do NOT build or stub their features early.
+- [ ] Phase 6: in progress. Step 1 of 4 is done (container image and GDB script). Next is step 2, only after
+  the user says continue.
+- [ ] Phases 7-8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
 
@@ -56,7 +58,7 @@ The schema and folder structure must let later phases fit without rewrites.
 - No Redis, microservices, Kubernetes, Celery or deep learning.
 
 Layout: `/frontend`, `/backend` (`app/api`, `app/services`, `app/models`, `app/codeforces`),
-`/scripts`, `/ml` (evaluation and `build_recommender.py`), `/visualizer` (empty until Phase 6), `/docs`.
+`/scripts`, `/ml` (evaluation and `build_recommender.py`), `/visualizer` (container for C++ code), `/docs`.
 
 ## Data source rules
 
@@ -275,6 +277,22 @@ Decided and built:
 - Keys are in `.env`, with steps in `docs/oauth-setup.md`. Never ask the user to paste them in chat.
 - A visible line above the list says that solve chances assume a submission and are probably too optimistic.
 - Open for Phase 8: a demo profile, because visitors see no recommendations.
+
+## Phase 6: visualizer core
+
+- Steps: 1. container image and GDB script, 2. backend endpoint and limits, 3. editor and step controls,
+  4. array and vector drawings, docs. Stop after step 1 (user's request).
+- A run is recorded completely, then replayed by the page. `visualizer/tracer.py` runs inside GDB,
+  `visualizer/runner.py` is the first program in the container, `app/services/sandbox.py` starts it.
+- **All limits that protect the computer are in `sandbox.py`**, outside the container. The answer of the
+  container is untrusted: check it with Pydantic before use.
+- Limits: compile 10 s, tracing 10 s, whole run 25 s, 512 MB, 1 CPU, 64 processes, no network, 1,000 steps,
+  2 MB trace, 64 KB each for code, input and output, 100 items per array (20 x 20 for grids), 1 run at a time.
+- Only a signed-in account with a verified handle can run code. Code is never stored or logged.
+- Frontend: `monaco-editor` and `@monaco-editor/react`, served by our app and not from a CDN.
+- Host: a normal Linux VM, chosen in Phase 8. Test GDB there first.
+- Only the variables of the running function are shown. The call stack is Phase 7.
+- After a change in `visualizer`, build the image again. Its tests: `python -m pytest visualizer/tests`.
 
 ## How to work
 

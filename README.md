@@ -164,6 +164,21 @@ alembic -c backend/alembic.ini upgrade head
 npm install --prefix frontend
 ```
 
+## Visualizer (Phase 6, in progress)
+
+It is not on the website yet. From the repo root, with the virtual environment activated and Docker running.
+The same on Windows. Build the image once, and again after a change in `visualizer`:
+
+```bash
+docker build -t cf-coach-visualizer visualizer
+```
+
+```bash
+python visualizer/try_it.py visualizer/examples/sorting.cpp --input "3  3 1 2"
+```
+
+How it works: [docs/phase-6.md](docs/phase-6.md).
+
 ## Tests
 
 The database must be running. Tests use their own database, `<POSTGRES_DB>_test`, and never touch
@@ -171,6 +186,13 @@ your collected data. From `backend`, with the virtual environment activated:
 
 ```bash
 pytest
+```
+
+The visualizer has its own tests. They need its Docker image (see below), but no database. They run real
+C++ programs and take about two minutes. From the repo root:
+
+```bash
+python -m pytest visualizer/tests
 ```
 
 From `frontend`, to type-check and build:
@@ -197,6 +219,7 @@ npm run build
 | `backend/app/codeforces` | The Codeforces API client and rate limiter |
 | `backend/alembic` | Database migrations |
 | `frontend` | React app |
+| `visualizer` | Container that runs and records C++ code |
 | `scripts` | Command-line scripts |
 | `data` | Generated files, such as the twin list (never committed) |
 | `ml` | Evaluation scripts and the script that prepares the recommendations |

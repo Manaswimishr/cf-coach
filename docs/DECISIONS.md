@@ -482,3 +482,26 @@ For each choice: what, why, and why not the main alternative.
   choose its own algorithm, even "none". We fix `HS256` in the code.
 - **Why not leave out the check:** the token comes directly from Codeforces over HTTPS, so the standard allows
   that. The check costs one function call and also covers issuer, audience and expiry.
+
+## Phase 6
+
+### Record the whole run, then replay it
+- **Why:** going backwards is free, and no container has to wait while somebody reads.
+- **Why not a live debugger session:** every visitor would keep a container open for minutes, and GDB cannot
+  simply go back.
+
+### GDB with its Python API
+- **Why:** it already understands lines, scopes, types and the containers of C++.
+- **Why not add print commands to the user's code:** that needs a real C++ parser.
+
+### Security limits outside of the container
+- **What:** `sandbox.py` holds every limit that protects the computer. Limits inside only make good messages.
+- **Why:** the user's program runs as the same user as GDB and our script, so it could stop or fake them.
+- **No SYS_PTRACE:** GDB starts the program itself, and Docker allows that without extra rights since Linux 4.8.
+- **`--log-driver=none`:** Docker would otherwise save every answer, with the user's data, in a log file.
+
+### The docker command, and not the Docker package for Python
+- **Why:** every limit is a visible option that can be tried in a terminal, and there is no new package.
+
+### Grids show 20 x 20 items, single arrays 100
+- **Why:** 100 x 100 items in every step would fill the 2 MB recording after a few steps.

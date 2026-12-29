@@ -306,7 +306,8 @@ stop the database safely, use `docker compose stop`.
 | Message | Fix |
 |---|---|
 | "running scripts is disabled on this system" | do step A3, then open a new terminal |
-| "cannot connect to the Docker daemon" or "docker_engine" | open Docker Desktop and wait until it runs |
+| "The visualizer image is missing" | from the repo root: `docker build -t cf-coach-visualizer visualizer` |
+| "cannot connect to the Docker daemon", "docker_engine" or "Is Docker running?" | open Docker Desktop and wait until it runs |
 | "port is already allocated" (5432) | set `POSTGRES_PORT=5433` in `.env`, run `docker compose up -d --wait` again |
 | "password authentication failed" | `.env` was changed after the database was created; put the old password back |
 | "No module named ..." | `(.venv)` is not active; activate it |
