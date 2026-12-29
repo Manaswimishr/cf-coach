@@ -117,6 +117,27 @@ export type Revisits = {
   skipped: RevisitItem[];
 };
 
+/** What the visualizer recorded. The same as backend/app/services/recording.py. */
+export type ArrayValue = { length: number; items: Value[] }; // length can be more than the items
+
+export type Value = string | ArrayValue;
+
+export type Variable = { name: string; type: string; scope: "local" | "global"; value: Value };
+
+export type Step = {
+  line: number; // runs next
+  function: string | null;
+  variables: Variable[];
+  output_length: number; // characters printed until now
+};
+
+export type Recording = {
+  status: string; // "finished", "compile_error", "crashed" or the limit that stopped it
+  message: string;
+  steps: Step[];
+  output: string;
+};
+
 /** An error that the backend explained. The code says which one it is. */
 export class ApiError extends Error {
   constructor(
@@ -191,6 +212,14 @@ export function importReviews(handle: string, reviews: Reviews): Promise<void> {
   return send("POST", `${userUrl(handle)}/revisit/import`, reviews);
 }
 
+export async function recordProgram(
+  handle: string,
+  code: string,
+  input: string,
+): Promise<Recording> {
+  return (await sendJson("POST", `${userUrl(handle)}/visualizer`, { code, input })).json();
+}
+
 export function fetchMe(): Promise<Me> {
   return getJson("/api/me");
 }
@@ -213,7 +242,11 @@ export function deleteAccount(): Promise<void> {
 
 /** The browser sends the sign-in cookie by itself. JavaScript cannot read it. */
 async function send(method: string, url: string, body?: unknown): Promise<void> {
-  await request(url, {
+  await sendJson(method, url, body);
+}
+
+function sendJson(method: string, url: string, body?: unknown): Promise<Response> {
+  return request(url, {
     method,
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -233,6 +266,10 @@ async function request(url: string, options?: RequestInit): Promise<Response> {
   // Our backend explains its errors as {code, message}. Anything else means it is not running
   // or it crashed.
   const body = await response?.json().catch(() => null);
+  if (response?.status === 413) {
+    // Requests over 1 MB are refused before our own code can explain it.
+    throw new ApiError(body?.message ?? "This text is too long.", "too_large");
+  }
   throw new ApiError(
     body?.message ?? "Something went wrong. Is the backend running?",
     body?.code ?? null,

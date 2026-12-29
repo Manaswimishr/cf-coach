@@ -53,6 +53,30 @@ One step looks like this:
 
 The code is not stored and not written to a log, also not in error messages.
 
+## The page
+
+The backend sends the whole recording in one answer. After that, moving through the steps needs no server at all:
+the page only changes one number, the index of the step.
+
+| File in `frontend/src` | Job |
+|---|---|
+| `Visualizer.tsx` | code, input, Run button, messages. Keeps the recording and the index of the step |
+| `CodeEditor.tsx` | the Monaco editor (the editor of VS Code), the highlighted line, compiler errors |
+| `Replay.tsx` | buttons, slider, arrow keys, variables and output of one step |
+| `recording.ts` | small functions without any page code: what changed, what was printed until now, short type names |
+
+- **"Changed":** a variable is compared with the last earlier step *of the same function*. If `main` calls `f` and
+  comes back, the variables of `main` are compared with the time before the call.
+- **Output:** every step only stores how many characters were printed until then. The page cuts the full output there.
+- **Highlight:** the marked line runs *next*. After a crash, the last line is red.
+- **Changed code:** the line numbers of a recording belong to the code that was run. If the code is edited, the
+  highlight disappears and the page asks to run again.
+- **Compiler errors:** g++ writes `main.cpp:5:3: error: ...`. The page reads line and column from that text and
+  underlines the place in the editor.
+- **Loading:** the editor is large (about 1 MB compressed), so the browser loads it only when the Visualizer
+  is opened.
+- **Access:** the page uses the verified handle of the signed-in account, not the handle that is being viewed.
+
 ## Details that matter
 
 - **Garbage:** GDB can see a variable before its line has run. Then it contains random old memory. We show a
@@ -86,6 +110,9 @@ limited while it is read.
 
 - A loop that stays on one line, such as `for (...) x++;`, is slow, because GDB then runs machine instruction by
   machine instruction. The time limit stops it, and the message says what to change.
+- The code is gone after a reload of the page, because it is not saved anywhere.
+- Monaco does not officially support phones. Showing and stepping work on a small screen, but typing code there
+  can be awkward.
 - Programs with several large grids can reach 2 MB before 1,000 steps.
 - Functions that the library calls, such as a comparison function for `sort`, are stepped over.
 - "One run at a time" is a lock inside the backend process. With several backend processes, each has its own. One

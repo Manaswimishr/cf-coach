@@ -13,6 +13,7 @@ import { SummaryCards } from "./SummaryCards";
 import { SystemStatus } from "./SystemStatus";
 import { Topics } from "./Topics";
 import { Verdicts } from "./Verdicts";
+import { Visualizer } from "./Visualizer";
 
 type State =
   | { kind: "start" }
@@ -21,6 +22,11 @@ type State =
   // `empty`: a handle that exists but has no submissions. Its owner can still verify it and gets a
   // list of problems to start with.
   | { kind: "error"; message: string; empty: string | null };
+
+type Page = "profile" | "visualizer";
+
+/** The page is in the address, so that a reload and the Back button work. */
+const readPage = (): Page => (window.location.hash === "#visualizer" ? "visualizer" : "profile");
 
 // Read once, when the page opens.
 const arrival = takeSignInResult();
@@ -32,6 +38,7 @@ export default function App() {
   const firstHandle = arrival.handle || remembered; // the one that was just verified comes first
   const [input, setInput] = useState(firstHandle);
   const [state, setState] = useState<State>({ kind: "start" });
+  const [page, setPage] = useState(readPage);
   // Every search gets a number. An answer is ignored if a newer search or "Forget" came after it.
   const latestRequest = useRef(0);
 
@@ -77,6 +84,12 @@ export default function App() {
       .catch(() => {}); // the line at the bottom says that the backend is not running
   }, []);
 
+  useEffect(() => {
+    const onChange = () => setPage(readPage());
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+
   /** After signing out, verifying or deleting: load the same page again with the new rights. */
   function reload() {
     setSignInResult("");
@@ -88,7 +101,9 @@ export default function App() {
   function search(event: FormEvent) {
     event.preventDefault(); // the browser would reload the page
     const handle = input.trim();
-    if (handle !== "") void show(handle);
+    if (handle === "") return;
+    window.location.hash = ""; // the profile is on the other page
+    void show(handle);
   }
 
   function forget() {
@@ -104,6 +119,14 @@ export default function App() {
       <header className="top">
         <div className="top-inner">
           <h1>CF Coach</h1>
+          <nav>
+            <a href="#" aria-current={page === "profile" ? "page" : undefined}>
+              Profile
+            </a>
+            <a href="#visualizer" aria-current={page === "visualizer" ? "page" : undefined}>
+              Visualizer
+            </a>
+          </nav>
           <form onSubmit={search}>
             <input
               aria-label="Codeforces handle"
@@ -126,56 +149,81 @@ export default function App() {
             {signInResult}
           </p>
         )}
-        {remembered !== "" && (
-          <p className="remembered">
-            This browser remembers <strong>{remembered}</strong>.{" "}
-            <button type="button" className="link" onClick={forget}>
-              Forget
-            </button>
-          </p>
-        )}
-        <div aria-live="polite">
-          {state.kind === "start" && (
-            <div className="message">
-              <h2>See where your practice stands</h2>
-              <p>
-                Enter a Codeforces handle to see its rating history and solved problems. Sign in and
-                verify your own handle to get recommendations, focus areas and a revisit list.
-              </p>
-              {me?.account === null && <SignInLinks providers={me.providers} />}
-            </div>
-          )}
-          {state.kind === "loading" && (
-            <div className="message">
-              <h2>Loading {state.handle}…</h2>
-              <p>
-                A user we have not seen today takes about 10 seconds, because we ask Codeforces for
-                their full history.
-              </p>
-            </div>
-          )}
-          {state.kind === "error" && (
-            <p className="error" role="alert">
-              {state.message}
+        {/* Both pages stay alive while the other one is shown, so that no code or search is lost. */}
+        <div hidden={page !== "visualizer"}>
+          <VisualizerPage me={me} opened={page === "visualizer"} />
+        </div>
+        <div hidden={page !== "profile"}>
+          {remembered !== "" && (
+            <p className="remembered">
+              This browser remembers <strong>{remembered}</strong>.{" "}
+              <button type="button" className="link" onClick={forget}>
+                Forget
+              </button>
             </p>
           )}
-        </div>
-
-        {me && state.kind === "error" && state.empty !== null && (
-          <div className="below-error">
-            {me.account?.handle?.toLowerCase() === state.empty.toLowerCase() ? (
-              <Recommendations key={state.empty} handle={state.empty} />
-            ) : (
-              <PrivatePart handle={state.empty} me={me} onChange={reload} />
+          <div aria-live="polite">
+            {state.kind === "start" && (
+              <div className="message">
+                <h2>See where your practice stands</h2>
+                <p>
+                  Enter a Codeforces handle to see its rating history and solved problems. Sign in and
+                  verify your own handle to get recommendations, focus areas and a revisit list.
+                </p>
+                {me?.account === null && <SignInLinks providers={me.providers} />}
+              </div>
+            )}
+            {state.kind === "loading" && (
+              <div className="message">
+                <h2>Loading {state.handle}…</h2>
+                <p>
+                  A user we have not seen today takes about 10 seconds, because we ask Codeforces for
+                  their full history.
+                </p>
+              </div>
+            )}
+            {state.kind === "error" && (
+              <p className="error" role="alert">
+                {state.message}
+              </p>
             )}
           </div>
-        )}
-        {me && state.kind === "loaded" && (
-          <Dashboard profile={state.profile} me={me} onChange={reload} />
-        )}
+
+          {me && state.kind === "error" && state.empty !== null && (
+            <div className="below-error">
+              {me.account?.handle?.toLowerCase() === state.empty.toLowerCase() ? (
+                <Recommendations key={state.empty} handle={state.empty} />
+              ) : (
+                <PrivatePart handle={state.empty} me={me} onChange={reload} />
+              )}
+            </div>
+          )}
+          {me && state.kind === "loaded" && (
+            <Dashboard profile={state.profile} me={me} onChange={reload} />
+          )}
+        </div>
         <SystemStatus />
       </main>
     </>
+  );
+}
+
+/** The visualizer, or why the visitor cannot use it. The backend checks the same again. */
+function VisualizerPage({ me, opened }: { me: Me | null; opened: boolean }) {
+  const [wasOpened, setWasOpened] = useState(opened);
+  if (opened && !wasOpened) setWasOpened(true);
+  const handle = me?.account?.handle;
+  if (me === null || !wasOpened) return null;
+  if (handle) return <Visualizer key={handle} handle={handle} />;
+  return (
+    <div className="message">
+      <h2>Watch your C++ code run, line by line</h2>
+      <p>
+        The visualizer is for signed-in users with a verified Codeforces handle.{" "}
+        {me.account !== null && "Open the profile of your handle and verify it there."}
+      </p>
+      {me.account === null && <SignInLinks providers={me.providers} />}
+    </div>
   );
 }
 

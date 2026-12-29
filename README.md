@@ -166,12 +166,17 @@ npm install --prefix frontend
 
 ## Visualizer (Phase 6, in progress)
 
-The page comes in step 3. For now: a terminal command and `POST /users/{handle}/visualizer`. From the repo root, with the virtual environment activated and Docker running.
-The same on Windows. Build the image once, and again after a change in `visualizer`:
+Replays a C++ program line by line. Docker must be running. From the repo root, the same on Windows: build
+the image once, and again after a change in `visualizer`:
 
 ```bash
 docker build -t cf-coach-visualizer visualizer
 ```
+
+Then start the backend and the frontend, sign in with a verified handle and open **Visualizer** at the top of
+the page (http://localhost:5173/#visualizer).
+
+Without the page, in a terminal with the virtual environment activated:
 
 ```bash
 python visualizer/try_it.py visualizer/examples/sorting.cpp --input "3  3 1 2"

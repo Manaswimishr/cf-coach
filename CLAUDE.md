@@ -13,8 +13,8 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 4: Models (final test done once: similar users 24.2% vs popular in range 13.5%)
 - [x] Phase 5: Recommendations in the app
 - [x] Phase 5.5: User accounts (real Google and GitHub sign-in is checked on the user's machine)
-- [ ] Phase 6: in progress. Steps 1 and 2 of 4 are done (container image, GDB script, backend endpoint). Next is
-  step 3, only after the user says continue.
+- [ ] Phase 6: in progress. Steps 1 to 3 of 4 are done (container image, GDB script, backend endpoint, editor and
+  step controls). Next is step 4, only after the user says continue.
 - [ ] Phases 7-8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
@@ -292,6 +292,8 @@ Decided and built:
   never stored or logged. 413 too large, 429 busy, 503 Docker problem.
 - "1 run at a time" counts inside one backend process. Open for Phase 8: several processes, and a limit per account.
 - Frontend: `monaco-editor` and `@monaco-editor/react`, served by our app and not from a CDN.
+- The page is `#visualizer` (`Visualizer.tsx`, `CodeEditor.tsx`, `Replay.tsx`, `recording.ts`). File names in
+  `frontend/src` must differ by more than upper and lower case, because of Windows.
 - Host: a normal Linux VM, chosen in Phase 8. Test GDB there first.
 - Only the variables of the running function are shown. The call stack is Phase 7.
 - After a change in `visualizer`, build the image again. Its tests: `python -m pytest visualizer/tests`.

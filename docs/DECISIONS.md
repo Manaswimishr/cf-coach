@@ -519,3 +519,20 @@ For each choice: what, why, and why not the main alternative.
 ### Every recording is checked with Pydantic, and refused as a whole
 - **Why:** the user's program can write the answer itself. Repairing a strange answer would mean guessing.
 - **Pydantic also reads the JSON.** Python's own `json` module fails with a different error on very deep nesting.
+
+### Monaco comes from our own server
+- **Why:** `@monaco-editor/react` normally loads the editor from a CDN, which is another website. Then our page would
+  depend on that website and trust its code, on a page with a signed-in user. `CodeEditor.tsx` gives it the
+  installed package instead.
+- **Only C++ colors** are included, not the other languages.
+- **`npm audit` reports `dompurify`,** a package that Monaco needs. The hole is in an option called
+  `SAFE_FOR_TEMPLATES`. We searched the code of Monaco: it does not use this option. The suggested fix is
+  an older Monaco. We stay on the current version and check again in Phase 8.
+
+### Two pages with the hash of the address, no router
+- **What:** `#visualizer` in the address shows the visualizer, everything else the profile.
+- **Why:** reload and the Back button work, and it needs a few lines. A router package pays off with more pages.
+- **Both pages stay loaded** after they were opened, so that switching does not lose the code.
+
+### Variables are compared on the page, not in the recording
+- **Why:** "changed" follows from two steps that the page already has. Storing it would make the recording larger.
