@@ -45,6 +45,20 @@ tried 1, a random list of 10 contains it with a chance of 10/30 = 33%.
 `baseline - popular in range`. If the difference is smaller than its margin, we cannot say that focus
 areas help.
 
+## Validation results (2 to 30 November 2026, 1,668 users)
+
+| Method | Range | Hit rate@10 |
+|---|---|---|
+| Random in range | 0 to +200 | 3.2% ± 0.3 |
+| Most popular | any | 9.8% ± 1.4 |
+| **Popular in range** | 0 to +200 | **12.2% ± 1.6** |
+| Baseline (focus areas first) | 0 to +200 | 10.7% ± 1.5 |
+
+- Matching the rating helps. Putting focus areas first does not: -1.4 points (± 1.3) compared with
+  popular in range. So "popular in range" is the method to beat in Phase 4.
+- The three rating ranges are too close to call.
+- Strings (42% of users) and games (35%) are the most common focus areas.
+
 ## Interview questions
 
 **1. Why do you split by time and not randomly?**

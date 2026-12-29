@@ -9,6 +9,8 @@ Do not look at anything after VALIDATION_END before the final comparison.
 
 from datetime import UTC, datetime
 
+# The attempt model (Phase 4) learns from the 4 weeks before the period it is measured on.
+ATTEMPT_TRAINING_START = datetime(2026, 10, 5, tzinfo=UTC)
 VALIDATION_START = datetime(2026, 11, 2, tzinfo=UTC)
 VALIDATION_END = datetime(2026, 11, 30, tzinfo=UTC)
 TEST_START = VALIDATION_END

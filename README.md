@@ -121,13 +121,14 @@ through the database, so both may run at the same time **only if they use the sa
 Never run a second copy of the project with its own database at the same time. That also applies to
 a second computer on the same internet connection.
 
-## Evaluating the recommender
+## Evaluating the recommender and the models
 
 Needs the full data. Run from the repo root, with the virtual environment activated and the database
 running. It takes a few minutes, uses no network and changes nothing. The same on Windows:
 
 ```bash
 python ml/evaluate.py
+python ml/train.py
 ```
 
 See [ml/README.md](ml/README.md) before using any option.

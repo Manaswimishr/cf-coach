@@ -10,7 +10,9 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 2: Profile page
 - [x] Phase 2.5: Dashboard
 - [x] Phase 3: Baseline recommender (code done; validation results come from the user's machine)
-- [ ] Phases 4-8 (start Phase 4 only when the user says continue), including 5.5: not started. Do NOT build or stub their features early.
+- [ ] Phase 4: Models (validation code done; next: the user runs `python ml/train.py`, then propose the
+      final method. The final test needs the user's approval and is not built yet)
+- [ ] Phases 5-8, including 5.5: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
 
@@ -201,6 +203,24 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
 - The full data exists only on the user's machine. Give scripts that print short summaries without
   handles; never ask to commit or upload the database.
 - Not in the app yet: that is Phase 5.
+- Validation result: popular in range 12.2% ± 1.6 is the method to beat. The baseline got 10.7%, so
+  focus areas must not be forced to the top of a list.
+
+## Phase 4: models
+
+- **Solve model** (AUC): if a user tries this problem, will they solve it within 7 days? Logistic
+  regression, then XGBoost, compared with the rating difference alone.
+- **Attempt model** (hit rate@10): will the user try it in the next 4 weeks? A logistic regression that
+  orders the best candidates of popular in range, recent popularity (30, 60 or 90 days) and similar
+  users (cosine). It learns from the 4 weeks before the measured period.
+- Report AUC and hit rate@10 separately. Report an ablation of the attempt model on validation, removing
+  one input group at a time.
+- Rows look like recommendations: rated user, listed and rated problem, first seen 14 days earlier.
+- Features use only what happened before each try. Never use the topic score as a feature.
+- Fixed random seeds. Do not change the method without asking the user.
+- After validation: propose the final method and stop. The user approves, then the test period is run
+  once. `ml/train.py` cannot read the test period.
+- The user's laptop: Windows, 4 logical processors, 7.8 GB RAM, Docker limited to 1.9 GB.
 
 ## Phase 5.5: user accounts (recorded only; do NOT build before Phase 5 is done)
 

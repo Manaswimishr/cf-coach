@@ -287,3 +287,60 @@ For each choice: what, why, and why not the main alternative.
 - The sample has about the same number of users in most rating bands, unlike Codeforces itself.
 - Problem ratings and tags are today's values, because the API has no history of them.
 - The range is chosen on the same period that is reported, so validation results are slightly too good.
+
+## Phase 4
+
+### Two models: "will they solve it?" and "will they try it?"
+- **Why:** hit rate@10 is about what users try. A solve model alone would recommend the easiest
+  problems. So the attempt model makes the order, and the solve probability is one of its inputs.
+- **Why keep the solve model:** Phase 5 needs it to choose a suitable difficulty.
+
+### Label: solved within 7 days of the first try
+- **Why not "ever solved":** older tries had more time, so the label would mean something different for
+  each row. With 7 days, all rows are equal.
+- **Consequence:** the last 7 days before a cutoff are not used, because their result is not known yet.
+
+### Training rows look like recommendations
+- **What:** only listed, rated problems that someone tried at least 14 days earlier, and only users who
+  had a rating.
+- **Why:** these are the only situations in which the app will ask the model. It also removes live
+  contests, where the problem gets its rating from the results of that same contest.
+- **Two years of data:** older habits and problems matter less, and it keeps training fast.
+
+### One row per user and problem, in NumPy arrays
+- **What:** PostgreSQL reduces the submissions to first try and first solve, for 100 users at a time.
+  All features are calculated from that.
+- **Why no pandas:** the work is searching in sorted times, which NumPy does directly.
+- **Why no saved feature file:** building them takes seconds, and a saved file could be outdated.
+
+### Problem statistics change once a month
+- **What:** popularity and solve rate of a problem count everything before the start of that month.
+- **Why:** exact values for every second would be slow and hard to explain. Older is always safe.
+
+### Margins for AUC come from drawing users, not rows
+- **Why:** rows of one user are alike. Treating them as independent would make the margins too small.
+
+### Similar users: cosine similarity of tried problems
+- **Why cosine:** it divides by the number of problems, so users with long histories are not similar to
+  everybody.
+- **Why tried and not solved:** hit rate is about trying.
+
+### The attempt model has its own training period
+- **What:** to be measured on 2 to 30 Nov, it learns what users tried from 5 Oct to 2 Nov. Its solve
+  probabilities come from a model that ends before 5 Oct.
+- **Why:** a solve model that had already seen those weeks would give probabilities that look better
+  in training than in use.
+- **Why logistic regression:** with seven inputs, the weights can be read and explained.
+
+### Ablation
+- **What:** remove one input group, train again, measure again.
+- **How to read it:** a small change does not prove that an input is useless. Another input may contain
+  the same information. The pool of candidates also stays the same.
+
+### Known limits
+- The solve model learns only from problems that users chose to try.
+- Problem ratings are today's values. In a user's history, a problem may already have a rating although
+  Codeforces published it some days later.
+- Many settings are compared on validation, so the best one looks slightly too good. The single test
+  run corrects this.
+- The limits of the sample from Phase 3 still apply.

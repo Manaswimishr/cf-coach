@@ -1,0 +1,57 @@
+# Phase 4: how the models work
+
+**Status:** validation code is done. The results and the final test follow.
+
+## In one paragraph
+
+Two models answer two questions. The solve model says how likely a user is to solve a problem if they
+try it. The attempt model says which problems a user is likely to try. The first is measured with AUC,
+the second with hit rate@10. Everything is trained on the past and measured on the 4 weeks after it.
+
+## Step by step
+
+1. `history.py` reads one row per user and problem: first try, first solve, rating at that time.
+2. `features.py` describes each try with what was known just before it.
+3. `solve_model.py` trains logistic regression and XGBoost and compares their AUC.
+4. `ranking.py` takes a snapshot at the cutoff and gives every candidate three scores: popularity,
+   recent popularity and similar users.
+5. The top 100 of each score form a pool. The attempt model orders the pool and takes 10.
+6. `train.py` does all of this and prints the report.
+
+## AUC
+
+Take one solved and one unsolved try at random. AUC is the chance that the model gives the solved one
+the higher probability. 0.5 is guessing, 1.0 is perfect. It judges only the order, so the report also
+checks the probabilities themselves: of all tries with about 70%, were about 70% solved?
+
+## Similar users with an example
+
+You tried problems A and B. Someone else tried A, B and C.
+
+- In common: 2. Cosine = 2 / sqrt(2 x 3) = 0.82.
+- Problem C gets 0.82 points from this user. The points of the 50 or 200 closest users are added up.
+
+## Interview questions
+
+**1. Why is a good solve model not enough for recommendations?**
+It answers "can you solve this if you try?". The highest probabilities belong to very easy problems that
+nobody looks for. Hit rate@10 asks what users try, which depends on popularity and on people like them.
+
+**2. Logistic regression or XGBoost: what is the difference?**
+Logistic regression adds up weighted inputs, so each input always pushes in one direction. XGBoost
+builds many small decision trees, each correcting the previous ones, so it can learn rules such as "tag
+experience matters only for hard problems". It is harder to explain and can learn noise, so it must
+earn its place with a clearly better AUC.
+
+**3. How can you be sure that no feature contains the future?**
+Every feature counts events before a given time in a sorted list. A test deletes everything after the
+cutoff and checks that the features stay exactly the same. Another adds data in the test period and
+checks that the whole report does not change.
+
+**4. Why does the attempt model learn from a different period than the one you measure?**
+It needs answers to learn from: what users really tried. Learning them from the measured weeks would be
+cheating. So it learns from the 4 weeks before, and then has to work on new weeks.
+
+**5. What does your ablation tell you, and what does it not?**
+It shows how much the full model depends on one input group. If removing a group changes little, the
+others may contain the same information. It does not show how good that group is alone.
