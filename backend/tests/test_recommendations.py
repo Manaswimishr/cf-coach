@@ -212,23 +212,25 @@ def test_message_when_no_unshown_problem_matches(built, monkeypatch):
 # Solve chance
 
 
-def test_solve_chance_is_hidden_until_the_labels_are_approved(built):
-    assert rec.SHOW_SOLVE_CHANCE is False
-    assert all(item.solve_chance is None for item in lists_for(built, 5).for_you.problems)
-
-
 def test_solve_chance_never_changes_the_lists(built, monkeypatch):
-    before = lists_for(built, 5)
-    monkeypatch.setattr(rec, "SHOW_SOLVE_CHANCE", True)
-    after = lists_for(built, 5)
-    assert ids(before.for_you) == ids(after.for_you)
-    words = {"Very likely", "Likely", "Uncertain", "Hard for you"}
-    assert {item.solve_chance for item in after.for_you.problems} <= words
+    with_labels = lists_for(built, 5)
+    monkeypatch.setattr(rec, "SHOW_SOLVE_CHANCE", False)
+    without = lists_for(built, 5)
+    for name in ["for_you", "focus_areas", "stretch"]:
+        assert ids(getattr(with_labels, name)) == ids(getattr(without, name))
+    words = {"Very likely", "Likely", "Uncertain"}
+    assert with_labels.for_you.problems
+    assert {item.solve_chance for item in with_labels.for_you.problems} <= words
 
 
-def test_the_app_describes_a_problem_like_the_training_did(built, monkeypatch):
+def test_unrated_users_get_no_solve_chance(built):
+    problems = lists_for(built, 40).for_you.problems  # user 40 has no rating
+    assert problems
+    assert all(item.solve_chance is None for item in problems)
+
+
+def test_the_app_describes_a_problem_like_the_training_did(built):
     """The model must get the same features in the app as in training."""
-    monkeypatch.setattr(rec, "SHOW_SOLVE_CHANCE", True)
     seen = []
 
     class Model:
@@ -253,7 +255,7 @@ def test_the_app_describes_a_problem_like_the_training_did(built, monkeypatch):
 @pytest.mark.parametrize(
     ("chance", "words"),
     [(1, "Very likely"), (0.85, "Very likely"), (0.84, "Likely"), (0.7, "Likely"),
-     (0.69, "Uncertain"), (0.5, "Uncertain"), (0.49, "Hard for you")],
+     (0.69, "Uncertain"), (0.49, "Uncertain"), (0, "Uncertain")],
 )  # fmt: skip
 def test_chance_in_words(chance, words):
     assert rec.chance_in_words(chance) == words

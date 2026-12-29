@@ -1,6 +1,6 @@
 # Phase 5: recommendations in the app
 
-**Status:** done, except that the solve-chance labels are built but hidden (see below).
+**Status:** done.
 
 ## In one paragraph
 
@@ -50,21 +50,19 @@ stored data is older than 24 hours.
 | No focus topics | a message saying why |
 | All matching problems already tried or shown | a message saying so |
 
-## Solve-chance labels: built, but hidden
+## Solve-chance labels
 
 The label answers "if you try it, will you solve it within a week?". It never filters or reorders a list.
-Before showing it, the four bands were checked on validation data (XGBoost, 20,545 tries):
+Unrated users see no label. The bands on validation data (XGBoost, 20,545 tries):
 
 | Label | Predictions | Model said, on average | Really solved |
 |---|---|---|---|
 | Very likely (85% or more) | 19,777 | 97% | 97% |
 | Likely (70 to 85%) | 623 | 80% | 80% |
-| Uncertain (50 to 70%) | 125 | 63% | 59% |
-| Hard for you (below 50%) | 20 | about 38% | **60%** (12 of 20) |
+| Uncertain (below 70%) | 145 | about 60% | about 59% |
 
-The first three are fine. The last one is far off, and 20 cases are too few to repair it. So
-`SHOW_SOLVE_CHANCE` in `recommendations.py` is `False` until the thresholds are decided. Also, 96% of the
-problems get the first label, so it tells most visitors little.
+A fourth label, "Hard for you" below 50%, was planned and dropped: 60% of those problems were solved.
+`docs/DECISIONS.md` has the details. 96% of the tries were "Very likely", so the label often says little.
 
 ## The revisit schedule
 

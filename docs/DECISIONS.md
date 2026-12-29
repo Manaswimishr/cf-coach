@@ -399,9 +399,24 @@ For each choice: what, why, and why not the main alternative.
 - **What:** "Tried recently by 6 of the 50 users most similar to you". If none of them tried it, the
   reason is "Popular at this level", because then popularity decided.
 
-### Solve chance hidden for now
-- **Why:** below 50%, the model said about 38% but 60% were solved (12 of 20). Thresholds are not changed
-  without the user's decision.
+### Solve chance: three labels, with one band below 70%
+- **What:** "Very likely" from 85%, "Likely" from 70%, "Uncertain" for everything below. The label is shown
+  and never filters or reorders a list.
+- **What we planned:** a fourth label, "Hard for you", below 50%.
+- **What validation showed** (XGBoost, 20,545 tries, 2 to 30 Nov 2026):
+
+  | Predicted | Tries | Average predicted | Really solved |
+  |---|---|---|---|
+  | 85% or more | 19,777 | 97% | 97% |
+  | 70 to 85% | 623 | 80% | 80% |
+  | 50 to 70% | 125 | 63% | 59% |
+  | below 50% | 20 | about 38% | 60% (12 of 20) |
+  | **below 70%, merged** | **145** | **about 60%** | **about 59%** |
+
+- **Why merged:** problems below 50% were solved as often as those from 50 to 70%, so "Hard for you" would
+  have been wrong. 20 tries are also too few to correct the model there.
+- **Limits:** the merged band was chosen on the same validation data that it is checked on. 145 tries are
+  still few. 96% of all tries were "Very likely", so the label often says little.
 
 ### Revisit list: replay instead of stored due dates
 - **What:** the due date is computed from submissions and "Done" clicks each time.

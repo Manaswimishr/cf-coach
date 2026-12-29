@@ -11,7 +11,7 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 2.5: Dashboard
 - [x] Phase 3: Baseline recommender (code done; validation results come from the user's machine)
 - [x] Phase 4: Models (final test done once: similar users 24.2% vs popular in range 13.5%)
-- [x] Phase 5: Recommendations in the app (solve-chance labels built but hidden, the user decides)
+- [x] Phase 5: Recommendations in the app
 - [ ] Phases 5.5 and 6-8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
@@ -237,8 +237,8 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
   leave out problems already shown. **Only "For you" has been evaluated.**
 - Fewer than 10 tried problems: popular in range. Unrated: popular problems rated 800-1000. An empty
   list always has a message saying why.
-- Solve-chance labels never filter or reorder. `SHOW_SOLVE_CHANCE` stays `False` until the user decides:
-  on validation, the band below 50% was far off (20 cases, 60% solved). Never change thresholds without asking.
+- Solve-chance labels are shown and never filter or reorder: Very likely (85%+), Likely (70-85%), Uncertain
+  (below 70%, merged by the user's decision). Never change thresholds without asking.
 - Revisit list: never solved, or 3 or more failed attempts. Due after 3, 7 and 21 days. An accepted
   submission at least a day after the last attempt or review counts as "Done"; only a failed attempt
   restarts. One solve never counts twice. Clicks live in localStorage, the backend stores nothing.

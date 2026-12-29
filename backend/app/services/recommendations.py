@@ -37,8 +37,8 @@ STRETCH_RANGE = (100, 300)
 STARTER_RATINGS = (800, 1000)
 MIN_TRIED = 10  # with fewer problems, "similar users" would be a guess
 
-# Hidden until the user has decided about the lowest band: see docs/phase-5.md.
-SHOW_SOLVE_CHANCE = False
+# Labels are shown, but they never filter or reorder a list.
+SHOW_SOLVE_CHANCE = True
 
 
 class RecommendationsNotBuilt(Exception):
@@ -273,9 +273,7 @@ def chance_in_words(chance: float) -> str:
         return "Very likely"
     if chance >= 0.70:
         return "Likely"
-    if chance >= 0.50:
-        return "Uncertain"
-    return "Hard for you"
+    return "Uncertain"  # one band below 70%: see docs/DECISIONS.md
 
 
 _loaded: tuple[int, RecommenderData, xgboost.Booster] | None = None
