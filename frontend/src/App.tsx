@@ -18,14 +18,19 @@ type State =
   | { kind: "start" }
   | { kind: "loading"; handle: string }
   | { kind: "loaded"; profile: Profile }
-  // `unverified`: a handle that exists but has no submissions. Its owner can still verify it.
-  | { kind: "error"; message: string; unverified: string | null };
+  // `empty`: a handle that exists but has no submissions. Its owner can still verify it and gets a
+  // list of problems to start with.
+  | { kind: "error"; message: string; empty: string | null };
+
+// Read once, when the page opens.
+const arrival = takeSignInResult();
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null); // null: not known yet
-  const [signInResult, setSignInResult] = useState("");
+  const [signInResult, setSignInResult] = useState(arrival.message);
   const [remembered, setRemembered] = useState(loadHandle);
-  const [input, setInput] = useState(remembered);
+  const firstHandle = arrival.handle || remembered; // the one that was just verified comes first
+  const [input, setInput] = useState(firstHandle);
   const [state, setState] = useState<State>({ kind: "start" });
   // Every search gets a number. An answer is ignored if a newer search or "Forget" came after it.
   const latestRequest = useRef(0);
@@ -48,18 +53,15 @@ export default function App() {
     } catch (error) {
       if (request !== latestRequest.current) return;
       const isEmpty = error instanceof ApiError && error.code === "no_submissions";
-      const unverified = isEmpty ? handle : null;
-      setState({ kind: "error", message: (error as Error).message, unverified });
+      const empty = isEmpty ? handle : null;
+      setState({ kind: "error", message: (error as Error).message, empty });
     }
   }
 
   // Once, when the page opens: show the remembered user, or the visitor's own handle.
   useEffect(() => {
-    // React runs this twice during development, and the second time finds nothing.
-    const result = takeSignInResult();
-    if (result !== "") setSignInResult(result);
-    if (remembered !== "") {
-      void show(remembered);
+    if (firstHandle !== "") {
+      void show(firstHandle);
       return;
     }
     fetchMe()
@@ -79,7 +81,7 @@ export default function App() {
   function reload() {
     setSignInResult("");
     if (state.kind === "loaded") void show(state.profile.summary.handle);
-    else if (state.kind === "error" && state.unverified) void show(state.unverified);
+    else if (state.kind === "error" && state.empty) void show(state.empty);
     else fetchMe().then(setMe, () => setMe(null));
   }
 
@@ -159,9 +161,13 @@ export default function App() {
           )}
         </div>
 
-        {me && state.kind === "error" && state.unverified !== null && (
+        {me && state.kind === "error" && state.empty !== null && (
           <div className="below-error">
-            <PrivatePart handle={state.unverified} me={me} onChange={reload} />
+            {me.account?.handle?.toLowerCase() === state.empty.toLowerCase() ? (
+              <Recommendations key={state.empty} handle={state.empty} />
+            ) : (
+              <PrivatePart handle={state.empty} me={me} onChange={reload} />
+            )}
           </div>
         )}
         {me && state.kind === "loaded" && (

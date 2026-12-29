@@ -466,3 +466,19 @@ For each choice: what, why, and why not the main alternative.
 - **What:** "Solve chances assume that you submit to the problem, and are probably too optimistic."
 - **Why:** 96% of tries in the training data were solved, because people who read a problem and give up leave
   no submission. Hover text does not exist on phones. The thresholds did not change.
+
+### Verify with Codeforces (OpenID Connect), with the compilation error as fallback
+- **Why:** one click instead of a submission, and Codeforces itself confirms the handle.
+- **Why keep the compilation error:** it needs no keys, and Codeforces documents its OAuth service very little.
+- **Only for proving a handle, not for signing in.** Then losing a handle never means losing an account.
+- **The handle must be the one on the page.** Otherwise, being signed in to Codeforces with a second handle
+  would replace the verified one without a question.
+- **Known from** https://codeforces.com/.well-known/openid-configuration: HS256, signed with the client
+  secret, no PKCE and no way to ask for the user separately.
+- **No database change.** Nothing from the token is stored.
+
+### PyJWT checks the ID token
+- **Why:** mistakes in security checks are easy to make and hard to see. The well-known one is to let the token
+  choose its own algorithm, even "none". We fix `HS256` in the code.
+- **Why not leave out the check:** the token comes directly from Codeforces over HTTPS, so the standard allows
+  that. The check costs one function call and also covers issuer, audience and expiry.

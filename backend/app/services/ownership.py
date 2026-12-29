@@ -1,8 +1,10 @@
 """Proving that an account owns a Codeforces handle.
 
-The person submits code that does not compile to a problem that we choose at random. Only the owner
-can submit under that handle, and the official API shows us the submission. A compilation error
-changes neither the rating nor the solved problems.
+There are two ways. With "Verify with Codeforces", Codeforces itself tells us the handle: see
+codeforces_login.py. The other way needs no keys and is in this file: the person submits code that
+does not compile to a problem that we choose at random. Only the owner can submit under that handle,
+and the official API shows us the submission. A compilation error changes neither the rating nor the
+solved problems. Both ways end in claim_handle.
 """
 
 import secrets
@@ -85,6 +87,9 @@ def check_proof(session: Session, client: CodeforcesClient, account_id: int) -> 
         )
     claim_handle(session, account_id, user)
     session.delete(proof)
+    # Someone whose first submission was the proof: fetch them again to get it.
+    if session.scalar(select(Submission.id).where(Submission.user_id == user.id).limit(1)) is None:
+        user.fetched_at = None
 
 
 def claim_handle(session: Session, account_id: int, user: User) -> HandleClaim:
@@ -106,10 +111,6 @@ def claim_handle(session: Session, account_id: int, user: User) -> HandleClaim:
         session.add(claim)
     claim.active = True
     claim.verified_at = datetime.now(UTC)
-
-    # Someone whose first submission was the proof: fetch them again to get it.
-    if session.scalar(select(Submission.id).where(Submission.user_id == user.id).limit(1)) is None:
-        user.fetched_at = None
     return claim
 
 

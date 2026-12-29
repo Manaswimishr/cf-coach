@@ -3,6 +3,7 @@
 import logging
 import secrets
 from typing import Literal
+from urllib.parse import urlencode
 
 import httpx2
 from fastapi import APIRouter, Depends, Request, Response
@@ -37,9 +38,13 @@ def set_cookie(response: Response, settings: Settings, name: str, value: str, ag
     )
 
 
-def back_to_app(settings: Settings, result: str) -> RedirectResponse:
-    response = RedirectResponse(f"{settings.app_url}/?sign_in={result}", status_code=303)
-    response.delete_cookie(FLOW_COOKIE)
+def back_to_app(
+    settings: Settings, result: str, cookie: str = FLOW_COOKIE, handle: str = ""
+) -> RedirectResponse:
+    """Show the page again, with the result and maybe a handle in the address."""
+    query = urlencode({"sign_in": result} | ({"handle": handle} if handle else {}))
+    response = RedirectResponse(f"{settings.app_url}/?{query}", status_code=303)
+    response.delete_cookie(cookie)
     return response
 
 

@@ -28,6 +28,7 @@ PUBLIC = {
     ("get", "/me"),  # says only "not signed in"
     ("get", "/auth/{provider}/login"),
     ("get", "/auth/{provider}/callback"),
+    ("get", "/auth/codeforces/callback"),  # refuses if nobody is signed in
     ("post", "/auth/logout"),
 }
 # These work for every signed-in account, and only on that account itself.
@@ -36,6 +37,7 @@ ANY_ACCOUNT = {
     ("post", "/me/proof"),
     ("post", "/me/proof/check"),
     ("get", "/auth/{provider}/link"),
+    ("get", "/auth/codeforces/verify"),
 }
 ALL = {(method, path) for path, methods in app.openapi()["paths"].items() for method in methods}
 OWNER_ONLY = sorted(ALL - PUBLIC - ANY_ACCOUNT)

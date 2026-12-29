@@ -153,7 +153,7 @@ alembic upgrade head
 **Check 1:** the prompt starts with `(.venv)`. You need this in every new terminal that runs Python;
 if it is missing, run the `Activate.ps1` line again from `backend`.
 
-**Check 2:** the tests end with `231 passed`:
+**Check 2:** the tests end with `256 passed`:
 
 ```powershell
 pytest

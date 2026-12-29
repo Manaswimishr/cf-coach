@@ -157,7 +157,9 @@ def count(engine, model):
 
 @pytest.mark.parametrize(("provider", "name"), [("google", "Asha"), ("github", "asha")])
 def test_sign_in_and_out(browser, engine, provider, name):
-    assert browser.get("/me").json() == {"account": None, "providers": ["google", "github"]}
+    assert browser.get("/me").json() == {
+        "account": None, "providers": ["google", "github"], "verify_with_codeforces": False,
+    }  # fmt: skip
     assert result(go_through(browser, provider)) == "ok"
     assert account_of(browser) == {
         "identities": [{"provider": provider, "name": name}], "handle": None, "proof": None,

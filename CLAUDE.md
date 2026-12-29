@@ -248,7 +248,8 @@ Done when: entering the user's handle shows numbers that match their Codeforces 
 
 - Sign in with Google or GitHub. No passwords of our own.
 - Save recommendations and revisit history for each account.
-- Verify that an account really owns its Codeforces handle, using only the official API.
+- Verify that an account really owns its Codeforces handle, using only official Codeforces services: its
+  OpenID Connect or its API.
 - The `users` table means *Codeforces users*. Accounts need their own table that links to it.
 - **Private data.** Focus areas, strengths, recommendations, revisit history and visualizer code are
   visible only to the logged-in, verified owner of the handle.
@@ -265,7 +266,9 @@ Decided and built:
 - All access rules are in `app/api/access.py`. A new private endpoint goes on a router with `require_owner`.
   `tests/test_access.py` checks every endpoint of the app: a new one must refuse strangers, or be added to the
   public list on purpose. This also applies to the visualizer (Phases 6 and 7).
-- Proof: a compilation error on a random problem within 10 minutes. Compare submission ids, never times.
+- Proof: "Verify with Codeforces" (OpenID Connect, ID token checked with PyJWT, algorithm fixed to HS256). It is
+  not a way to sign in, and the handle must be the one on the page. Fallback, always available: a compilation
+  error on a random problem within 10 minutes. Compare submission ids, never times.
 - One active owner per handle, one active handle per account, the newest proof wins. Old claims stay
   inactive with their history.
 - A signed-in user can add the other provider. **Never merge accounts, never by email.** No email is requested.

@@ -76,7 +76,7 @@ export type Account = {
   proof: Proof | null; // a running ownership test
 };
 
-export type Me = { account: Account | null; providers: Provider[] };
+export type Me = { account: Account | null; providers: Provider[]; verify_with_codeforces: boolean };
 
 export type Problem = {
   key: string;

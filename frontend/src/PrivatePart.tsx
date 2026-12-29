@@ -16,7 +16,12 @@ export function PrivatePart({ handle, me, onChange }: Props) {
       {me.account === null ? (
         <SignInLinks providers={me.providers} />
       ) : (
-        <Verify handle={handle} account={me.account} onChange={onChange} />
+        <Verify
+          handle={handle}
+          account={me.account}
+          withCodeforces={me.verify_with_codeforces}
+          onChange={onChange}
+        />
       )}
     </section>
   );
@@ -25,14 +30,18 @@ export function PrivatePart({ handle, me, onChange }: Props) {
 function Verify({
   handle,
   account,
+  withCodeforces,
   onChange,
 }: {
   handle: string;
   account: NonNullable<Me["account"]>;
+  withCodeforces: boolean;
   onChange: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The slower way is shown at once only if it is the only one.
+  const [showCompileError, setShowCompileError] = useState(!withCodeforces);
   const { proof } = account;
   const running = proof !== null && proof.handle.toLowerCase() === handle.toLowerCase();
 
@@ -52,20 +61,38 @@ function Verify({
     <>
       {!running && (
         <>
-          <p>
-            To prove it, submit code that does not compile to a problem we choose. It does not
-            change your rating or your solved problems.
-          </p>
           {account.handle && (
             <p className="muted">
               Your account is connected to {account.handle}. Verifying {handle} replaces it.
             </p>
           )}
-          <div className="actions">
-            <button type="button" disabled={busy} onClick={() => run(() => startProof(handle))}>
-              {busy ? "Choosing a problem…" : `Verify ${handle}`}
+          {withCodeforces && (
+            <div className="actions">
+              <a
+                className="button"
+                href={`/api/auth/codeforces/verify?handle=${encodeURIComponent(handle)}`}
+              >
+                Verify with Codeforces
+              </a>
+            </div>
+          )}
+          {showCompileError ? (
+            <>
+              <p>
+                {withCodeforces ? "Or submit" : "To prove it, submit"} code that does not compile
+                to a problem we choose. It does not change your rating or your solved problems.
+              </p>
+              <div className="actions">
+                <button type="button" disabled={busy} onClick={() => run(() => startProof(handle))}>
+                  {busy ? "Choosing a problem…" : "Choose a problem"}
+                </button>
+              </div>
+            </>
+          ) : (
+            <button type="button" className="link" onClick={() => setShowCompileError(true)}>
+              Use a compilation error instead
             </button>
-          </div>
+          )}
         </>
       )}
       {running && (

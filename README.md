@@ -121,7 +121,7 @@ through the database, so both may run at the same time **only if they use the sa
 Never run a second copy of the project with its own database at the same time. That also applies to
 a second computer on the same internet connection.
 
-## Sign-in with Google and GitHub
+## Sign-in with Google and GitHub, and Verify with Codeforces
 
 Recommendations, focus areas and activity are visible only to the verified owner of a handle. To sign in,
 you need your own keys in `.env`: follow [docs/oauth-setup.md](docs/oauth-setup.md). Without them, the public

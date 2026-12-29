@@ -1,10 +1,11 @@
-# Setting up sign-in with Google and GitHub (Windows)
+# Setting up Google, GitHub and Codeforces (Windows)
 
 You create one "OAuth app" at each provider. It gives you a **client ID** (public) and a **client
 secret** (like a password). Both go into your `.env` file. It takes about 10 minutes and is free.
 
 - **Never** paste a secret in a chat, a screenshot or a commit. `.env` is ignored by git.
-- One provider is enough to start. Buttons appear only for providers that are set up.
+- Google and GitHub are for signing in. Codeforces is for proving that a handle is yours (Part 3).
+- One provider for signing in is enough to start. Buttons appear only for providers that are set up.
 - Google and GitHub change their pages sometimes. If a button has moved, look for the same words nearby.
 
 ## Part 1: GitHub
@@ -17,7 +18,7 @@ secret** (like a password). Both go into your `.env` file. It takes about 10 min
    |---|---|
    | Application name | `CF Coach (local)` |
    | Homepage URL | `http://localhost:5173` |
-   | Authorization callback URL | `http://localhost:5173/api/auth/github/callback` |
+   | Redirect URI (older name: Authorization callback URL) | `http://localhost:5173/api/auth/github/callback` |
 
    Leave everything else as it is, and click **Register application**.
 4. Copy the **Client ID**.
@@ -44,7 +45,17 @@ secret** (like a password). Both go into your `.env` file. It takes about 10 min
 
 You do not have to add scopes or publish the app. We only ask for the basic profile.
 
-## Part 3: The `.env` file
+## Part 3: Codeforces
+
+Without this part, a handle is proved with a compilation error, which takes longer.
+
+1. Sign in to Codeforces and open https://codeforces.com/settings/api
+2. Create an OAuth app. This is not the same as an "API key" on that page.
+   - Name: `CF Coach`
+   - Redirect Uris: `http://localhost:5173/api/auth/codeforces/callback`
+3. Copy the client ID and the client secret now. Codeforces shows the secret only once.
+
+## Part 4: The `.env` file
 
 Open `.env` in VS Code. **Do not copy `.env.example` over it**: you would lose your database password.
 Add these lines at the end and paste your values, without spaces or quotes:
@@ -55,6 +66,8 @@ GOOGLE_CLIENT_ID=paste-here
 GOOGLE_CLIENT_SECRET=paste-here
 GITHUB_CLIENT_ID=paste-here
 GITHUB_CLIENT_SECRET=paste-here
+CODEFORCES_CLIENT_ID=paste-here
+CODEFORCES_CLIENT_SECRET=paste-here
 ```
 
 Save the file. Check that git does not see it. This must print `.env`:
@@ -65,11 +78,14 @@ git check-ignore .env
 
 **Restart the backend** (Ctrl+C, then `uvicorn app.main:app --reload`). It reads `.env` only at the start.
 
-## Part 4: Try it
+## Part 5: Try it
 
 1. Open http://localhost:5173. Use `localhost`, not `127.0.0.1`.
 2. Enter your handle. The card "Is ... your handle?" shows the sign-in buttons.
-3. Sign in, click **Verify**, and follow the three steps.
+3. Sign in, then click **Verify with Codeforces** and allow it there. "Use a compilation error instead" is the
+   way without Codeforces keys.
+   If your handle is already verified, there is no button. To test the Codeforces keys anyway, stay signed in
+   and open `http://localhost:5173/api/auth/codeforces/verify?handle=your_handle`. It changes nothing else.
 4. Click **Add Google** or **Add GitHub** at the top to add the second login to the same account.
 
 ## If something goes wrong
@@ -80,6 +96,9 @@ git check-ignore .env
 | Google: `redirect_uri_mismatch` | the redirect URI must match exactly: `http`, `localhost`, `5173`, no slash at the end. Google can need a few minutes after a change |
 | GitHub: "The redirect_uri is not associated with this application" | the same, in the callback URL of the GitHub app |
 | Google: "Access blocked" or "has not completed the verification process" | open **Audience**, then **Test users**, and add your own Google address |
+| There is no "Verify with Codeforces" button | the two `CODEFORCES_` lines are missing in `.env`, or the backend was not restarted |
+| "Codeforces could not confirm the handle" | the backend terminal shows the reason. `ImmatureSignatureError` or `ExpiredSignatureError`: set the clock of your computer. `InvalidSignatureError` or an error after "no ID token": check the client ID and secret |
+| "You are signed in to Codeforces with another handle" | sign out on codeforces.com and sign in with the handle that you want to verify |
 | "Sign-in did not work" | usually a wrong client secret. The backend terminal shows the reason |
 | "The sign-in took too long or was started in another browser" | cookies are blocked, or the page was opened as `127.0.0.1`. Use `localhost` and try again |
 | "Open the app at http://localhost:5173 to do this" | Vite uses another port, because an old one is still running. Close the old terminal |

@@ -3,7 +3,7 @@ import logging
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import auth, health, me, profile, recommendations
+from app.api import auth, codeforces_login, health, me, profile, recommendations
 from app.api.access import Refused, check_origin
 from app.codeforces.client import CodeforcesError, HandleNotFound
 from app.services.ownership import ProofFailed
@@ -16,6 +16,8 @@ app.include_router(health.router)
 app.include_router(profile.router)
 app.include_router(profile.private)
 app.include_router(recommendations.private)
+# Before auth, whose addresses /auth/{provider}/... would match "codeforces" as well.
+app.include_router(codeforces_login.router)
 app.include_router(auth.router)
 app.include_router(me.router)
 

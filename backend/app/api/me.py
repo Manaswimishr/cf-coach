@@ -43,6 +43,7 @@ class AccountResponse(BaseModel):
 class MeResponse(BaseModel):
     account: AccountResponse | None  # None: not signed in
     providers: list[str]  # that this installation can use
+    verify_with_codeforces: bool  # False: only the compilation error is possible
 
 
 class ProofRequest(BaseModel):
@@ -67,8 +68,11 @@ def me(
     """Works without signing in: the page asks this first."""
     response.headers["Cache-Control"] = "no-store"
     providers = [name for name in PROVIDERS if settings.oauth_credentials(name) is not None]
+    with_codeforces = settings.oauth_credentials("codeforces") is not None
     if account_id is None:
-        return MeResponse(account=None, providers=providers)
+        return MeResponse(
+            account=None, providers=providers, verify_with_codeforces=with_codeforces
+        )
     identities = session.scalars(
         select(Identity).where(Identity.account_id == account_id).order_by(Identity.provider)
     )
@@ -78,7 +82,9 @@ def me(
         handle=owned_handle(session, account_id),
         proof=proof_response(session, proof) if proof else None,
     )
-    return MeResponse(account=account, providers=providers)
+    return MeResponse(
+        account=account, providers=providers, verify_with_codeforces=with_codeforces
+    )
 
 
 @router.post("/proof")

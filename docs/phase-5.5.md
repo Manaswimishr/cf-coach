@@ -5,8 +5,8 @@ see [oauth-setup.md](oauth-setup.md).
 
 ## In one paragraph
 
-You sign in with Google or GitHub. You prove that a Codeforces handle is yours by submitting code that does
-not compile. After that, the backend sends the private data of this handle to you and to nobody else.
+You sign in with Google or GitHub. You prove that a Codeforces handle is yours: Codeforces confirms
+it, or you submit code that does not compile. After that, the backend sends the private data of this handle to you and to nobody else.
 
 ## Who sees what
 
@@ -40,12 +40,41 @@ for the email address.
 
 ## Proving a handle
 
+There are two ways. Both end in the same function, `claim_handle`: the newest proof wins, and the old
+account loses access at once. Its saved clicks stay with that account, but hidden, and come back if it
+proves the handle again.
+
+### The quick way: Verify with Codeforces
+
+Think of a visitor pass. We send you to the Codeforces desk. Codeforces checks who you are and gives you a
+signed pass with your handle on it. We check that the pass is real, read the handle and throw it away.
+
+1. You are signed in here and click "Verify with Codeforces" on the page of your handle.
+2. The backend makes a random `state`, keeps it in a cookie together with your account and the handle, and
+   sends the browser to codeforces.com.
+3. You allow it there. We never see your Codeforces password.
+4. Codeforces sends the browser back with a one-time `code` and the same `state`. The backend continues only if
+   the `state` is the one in the cookie and you are still signed in to the same account.
+5. The backend sends the code and our client secret directly to Codeforces, and gets an **ID token**.
+6. It checks the ID token and compares the handle with the one you wanted to verify.
+7. If they are the same, the handle is yours. If not, nothing changes and a message says why.
+
+An ID token is a short signed text (a JWT). PyJWT checks:
+
+| Check | Question |
+|---|---|
+| signature | Was it signed with the secret that only we and Codeforces know? |
+| `iss` | Was it made by Codeforces? |
+| `aud` | Was it made for our app and not for another one? |
+| `exp`, `iat` | Is it still valid? One minute of clock error is allowed |
+
+This is not a third way to sign in. It only connects a handle to an account that already exists.
+
+### Without Codeforces keys: a compilation error
+
 1. The backend asks Codeforces for the newest submission id of the handle and picks a random problem.
 2. The person has 10 minutes to submit code that does not compile to this problem.
 3. "Check" reads the last 50 submissions. It needs a compilation error on this problem with a higher id.
-
-The newest proof wins. The old account loses access at once. Its saved clicks stay with that account, but
-hidden, and come back if it proves the handle again.
 
 ## How the backend enforces it
 
@@ -99,11 +128,12 @@ keep a list of blocked tokens, which is a database again. One small query per re
 The check belongs to the router and not to each endpoint. A test goes through every endpoint of the app and
 tries it as a stranger, as an unverified account and as the owner of another handle.
 
-**4. Can someone fake the ownership proof?**
-They cannot submit under your handle. They could hope that you make a compilation error by chance, but the
+**4. What is the difference between OAuth and OpenID Connect?**
+OAuth gives an app permission to do something. OpenID Connect adds a standard answer to "who is this?": the
+signed ID token. With GitHub we have to ask an API for the name. Codeforces puts the handle in the ID token.
+
+**5. Can someone fake the ownership proof?**
+A forged ID token fails, because it must be signed with our client secret, and we fix the algorithm
+ourselves: a token that says "not signed" is refused. For the compilation error, they cannot submit under your handle. They could hope that you make a compilation error by chance, but the
 problem is random out of about 11,000, the time is 10 minutes, and older submissions never count, because ids
 are compared.
-
-**5. Why not merge accounts with the same email?**
-Then whoever controls that email address at one provider gets into the account made with the other one.
-Linking only while signed in proves control of both logins.

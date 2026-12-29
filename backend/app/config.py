@@ -25,9 +25,11 @@ class Settings(BaseSettings):
     google_client_secret: SecretStr = SecretStr("")
     github_client_id: str = ""
     github_client_secret: SecretStr = SecretStr("")
+    codeforces_client_id: str = ""  # only for proving a handle, not for signing in
+    codeforces_client_secret: SecretStr = SecretStr("")
 
     def oauth_credentials(self, provider: str) -> tuple[str, str] | None:
-        """Client id and secret of "google" or "github", or None if they are not set up."""
+        """Client id and secret of "google", "github" or "codeforces", or None if they are not set up."""
         client_id = getattr(self, f"{provider}_client_id")
         secret = getattr(self, f"{provider}_client_secret").get_secret_value()
         return (client_id, secret) if client_id and secret else None
