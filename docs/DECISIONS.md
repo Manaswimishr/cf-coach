@@ -505,3 +505,17 @@ For each choice: what, why, and why not the main alternative.
 
 ### Grids show 20 x 20 items, single arrays 100
 - **Why:** 100 x 100 items in every step would fill the 2 MB recording after a few steps.
+
+### The visualizer endpoint has the handle in its address
+- **Why:** it can use the same `require_owner` check as all private data, and the test that tries every endpoint as
+  a stranger covers it by itself.
+- **Why not "any signed-in account":** running foreign code is the most dangerous part of the app. A verified
+  handle makes it harder to create many accounts.
+
+### Busy means "try again", not a queue
+- **Why:** a queue needs a place to wait, a way to cancel and more code. With runs of a few seconds, trying again
+  is good enough.
+
+### Every recording is checked with Pydantic, and refused as a whole
+- **Why:** the user's program can write the answer itself. Repairing a strange answer would mean guessing.
+- **Pydantic also reads the JSON.** Python's own `json` module fails with a different error on very deep nesting.

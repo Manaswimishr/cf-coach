@@ -2,13 +2,17 @@
 
 Everything that protects the computer is in this file. What happens inside the container is in
 /visualizer. The answer comes from a container in which foreign code ran, so it is not trusted: its
-size is limited here, and its content has to be checked before it is used.
+size is limited here, and its content is checked with the classes in recording.py.
 """
 
 import json
 import subprocess
 import threading
 import uuid
+
+from pydantic import ValidationError
+
+from app.services.recording import Recording
 
 IMAGE = "cf-coach-visualizer"
 WHOLE_RUN_SECONDS = 25
@@ -32,16 +36,37 @@ LIMITS = [
 ]
 
 
+# One container at a time, because each may use 512 MB. This counts inside of one backend process.
+one_at_a_time = threading.Lock()
+
+
 class SandboxError(Exception):
-    """The code could not be run, and that is not the fault of the code."""
+    """The code could not be run, or the container gave an answer that we do not accept."""
 
 
-def run_code(code: str, program_input: str = "") -> dict:
-    """Compile and record a program. Returns status, message, steps and output."""
+class SandboxBusy(Exception):
+    """Another run has not finished yet."""
+
+
+class TooLarge(Exception):
+    """The code or its input is too long."""
+
+
+def run_code(code: str, program_input: str = "") -> Recording:
+    """Compile and record a program."""
     for text in (code, program_input):
         if len(text.encode()) > MAX_INPUT_BYTES:
-            raise ValueError("The code and the input can have at most 64 KB each.")
+            raise TooLarge("The code and the input can have at most 64 KB each.")
+    # Do not wait for the other run: waiting requests would pile up.
+    if not one_at_a_time.acquire(blocking=False):
+        raise SandboxBusy("Another program is running right now. Try again in a few seconds.")
+    try:
+        return run_container(code, program_input)
+    finally:
+        one_at_a_time.release()
 
+
+def run_container(code: str, program_input: str) -> Recording:
     name = f"cf-coach-run-{uuid.uuid4().hex}"
     command = ["docker", "run", "--rm", "--interactive", "--pull=never", f"--name={name}"]
     try:
@@ -95,15 +120,16 @@ def run_code(code: str, program_input: str = "") -> dict:
     if exit_code == 137:  # killed by Linux
         return failed("memory_limit", "Stopped because the program used too much memory.")
     try:
-        return json.loads(answer)
-    except ValueError as error:
-        raise SandboxError(
-            f"The container gave no usable answer. Is Docker running? {problem.strip()}"
-        ) from error
+        return Recording.model_validate_json(answer)
+    except ValidationError:
+        # Without the details of the ValidationError, because they quote the user's data.
+        if answer:
+            raise SandboxError("The answer of the container is not a recording.") from None
+        raise SandboxError(f"No answer. Is Docker running? {problem.strip()!r}") from None
 
 
-def failed(status: str, message: str) -> dict:
-    return {"status": status, "message": message, "steps": [], "output": ""}
+def failed(status: str, message: str) -> Recording:
+    return Recording(status=status, message=message, steps=[], output="")
 
 
 def remove_container(name: str) -> None:

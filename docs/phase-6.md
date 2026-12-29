@@ -1,6 +1,7 @@
 # Phase 6: visualizer core
 
-**Status:** step 1 of 4 is done: the container image and the GDB script. Nothing is on the website yet.
+**Status:** steps 1 and 2 of 4 are done: the container, the GDB script and the backend endpoint. The page comes
+in step 3.
 
 ## In one paragraph
 
@@ -29,6 +30,28 @@ One step looks like this:
   {"name": "a", "type": "std::vector<int>", "scope": "local", "value": {"length": 3, "items": ["3", "0", "0"]}}
 ]}
 ```
+
+## The endpoint
+
+`POST /users/{handle}/visualizer` with `{"code": "...", "input": "..."}` answers with the recording.
+
+1. `require_owner` checks that you are signed in and own the handle. It is the same check as for all private data.
+   Nobody else can start a container.
+2. The backend gives its database connection back. A run takes up to 25 seconds and does not need it.
+3. If another program is running, the answer is "busy" at once. Waiting requests would pile up.
+4. The container runs, and its answer is compared with the classes in `recording.py`. One wrong name, type or
+   number, and the whole recording is refused.
+
+| Answer | Meaning |
+|---|---|
+| 200 | a recording. Also for compiler errors, crashes and time limits: `status` says which |
+| 401, 403 | not signed in, not the owner |
+| 413 | code or input over 64 KB, or a request over 1 MB |
+| 422 | the request has the wrong form |
+| 429 | another program is running |
+| 503 | Docker is not running, the image is missing, or the container gave a strange answer |
+
+The code is not stored and not written to a log, also not in error messages.
 
 ## Details that matter
 
@@ -65,4 +88,6 @@ limited while it is read.
   machine instruction. The time limit stops it, and the message says what to change.
 - Programs with several large grids can reach 2 MB before 1,000 steps.
 - Functions that the library calls, such as a comparison function for `sort`, are stepped over.
+- "One run at a time" is a lock inside the backend process. With several backend processes, each has its own. One
+  user can also keep the visualizer busy for the others. Both are open for Phase 8.
 - Containers share the Linux kernel with the computer. A bug in the kernel could let code escape. See Phase 8.

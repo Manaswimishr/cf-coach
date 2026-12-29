@@ -80,7 +80,7 @@ def ask(api, method, path, handle="owner"):
 def test_the_lists_are_complete():
     assert PUBLIC | ANY_ACCOUNT <= ALL  # no typing mistakes
     private = {path.removeprefix("/users/{handle}/") for _, path in OWNER_ONLY}
-    assert {"topics", "activity", "details", "recommendations", "revisit"} <= private
+    assert {"topics", "activity", "details", "recommendations", "revisit", "visualizer"} <= private
 
 
 @pytest.mark.parametrize(("method", "path"), OWNER_ONLY)

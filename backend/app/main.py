@@ -3,7 +3,7 @@ import logging
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import auth, codeforces_login, health, me, profile, recommendations
+from app.api import auth, codeforces_login, health, me, profile, recommendations, visualizer
 from app.api.access import Refused, check_origin
 from app.codeforces.client import CodeforcesError, HandleNotFound
 from app.services.ownership import ProofFailed
@@ -11,11 +11,17 @@ from app.services.recommendations import RecommendationsNotBuilt
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="CF Coach", dependencies=[Depends(check_origin)])
+# A request body is read before we know who sent it, so nobody may send a very large one.
+MAX_BODY_BYTES = 1_000_000
+
+app = FastAPI(
+    title="CF Coach", dependencies=[Depends(check_origin)], max_body_size=MAX_BODY_BYTES
+)
 app.include_router(health.router)
 app.include_router(profile.router)
 app.include_router(profile.private)
 app.include_router(recommendations.private)
+app.include_router(visualizer.private)
 # Before auth, whose addresses /auth/{provider}/... would match "codeforces" as well.
 app.include_router(codeforces_login.router)
 app.include_router(auth.router)

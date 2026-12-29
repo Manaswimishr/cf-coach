@@ -166,7 +166,7 @@ npm install --prefix frontend
 
 ## Visualizer (Phase 6, in progress)
 
-It is not on the website yet. From the repo root, with the virtual environment activated and Docker running.
+The page comes in step 3. For now: a terminal command and `POST /users/{handle}/visualizer`. From the repo root, with the virtual environment activated and Docker running.
 The same on Windows. Build the image once, and again after a change in `visualizer`:
 
 ```bash

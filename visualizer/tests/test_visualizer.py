@@ -14,14 +14,15 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 
 from app.services import sandbox  # noqa: E402
-from app.services.sandbox import SandboxError, run_code  # noqa: E402
+from app.services.sandbox import SandboxError, TooLarge, run_code  # noqa: E402
 
 START = "#include <bits/stdc++.h>\n#include <unistd.h>\nusing namespace std;\n"
 
 
 def run_main(body, program_input="", before=""):
     """The body starts at line 5, if nothing comes before main."""
-    return run_code(f"{START}{before}int main() {{\n{body}\n}}\n", program_input)
+    recording = run_code(f"{START}{before}int main() {{\n{body}\n}}\n", program_input)
+    return recording.model_dump()
 
 
 def values(step):
@@ -141,8 +142,8 @@ def test_every_way_to_end(body, status, message):
 
 
 def test_other_compiler_problems():
-    assert run_code("int x;")["status"] == "compile_error"  # no main
-    assert run_code("")["status"] == "compile_error"
+    assert run_code("int x;").status == "compile_error"  # no main
+    assert run_code("").status == "compile_error"
 
 
 def test_large_global_arrays_are_not_too_slow():
@@ -191,6 +192,14 @@ def test_a_program_that_attacks_the_recording_only_hurts_itself(monkeypatch):
     assert not container_exists(f"cf-coach-run-test-{os.getpid()}")
 
 
+def test_an_invented_recording_is_refused():
+    # This program answers in the place of our script and ends the container.
+    invented = '{\\"status\\": \\"finished\\", \\"steps\\": \\"many\\"}'
+    body = f'FILE* f = fopen("/proc/1/fd/1", "w");\nfputs("{invented}", f);\nfclose(f);'
+    with pytest.raises(SandboxError, match="not a recording"):
+        run_main(body)
+
+
 def test_the_outer_time_limit(monkeypatch):
     monkeypatch.setattr(sandbox, "uuid", FixedName)
     monkeypatch.setattr(sandbox, "WHOLE_RUN_SECONDS", 3)
@@ -218,7 +227,7 @@ def container_exists(name):
 
 
 def test_missing_image_and_too_much_code(monkeypatch):
-    with pytest.raises(ValueError):
+    with pytest.raises(TooLarge):
         run_code("x" * 70_000)
     monkeypatch.setattr(sandbox, "IMAGE", "cf-coach-does-not-exist")
     with pytest.raises(SandboxError, match="Build it first"):

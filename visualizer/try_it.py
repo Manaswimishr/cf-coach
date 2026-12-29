@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
-from app.services.sandbox import SandboxError, run_code  # noqa: E402
+from app.services.sandbox import SandboxError, TooLarge, run_code  # noqa: E402
 
 
 def as_text(value: str | dict) -> str:
@@ -31,8 +31,8 @@ def main() -> None:
 
     code = args.file.read_text(encoding="utf-8")
     try:
-        result = run_code(code, args.input)
-    except (SandboxError, ValueError) as error:
+        result = run_code(code, args.input).model_dump()
+    except (SandboxError, TooLarge) as error:
         raise SystemExit(str(error)) from error
 
     source = code.splitlines()
