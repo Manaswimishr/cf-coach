@@ -114,11 +114,16 @@ def refresh_problemset(engine: Engine, client: CodeforcesClient) -> None:
         save_problemset(session, problemset)
 
 
-def load_attempts(session: Session, user_id: int) -> list[Attempt]:
-    """All submissions of a user, oldest first, with twins replaced by the original problem."""
+def load_attempts(
+    session: Session, user_id: int, before: datetime | None = None
+) -> list[Attempt]:
+    """Submissions of a user, oldest first, with twins replaced by the original problem.
+
+    With `before`, later submissions are not even read, so they cannot leak into a result.
+    """
     submitted = aliased(Problem)
     canonical = aliased(Problem)
-    rows = session.execute(
+    query = (
         select(
             canonical.id,
             canonical.rating,
@@ -132,4 +137,6 @@ def load_attempts(session: Session, user_id: int) -> list[Attempt]:
         .where(Submission.user_id == user_id)
         .order_by(Submission.created_at, Submission.id)
     )
-    return [Attempt(*row) for row in rows]
+    if before is not None:
+        query = query.where(Submission.created_at < before)
+    return [Attempt(*row) for row in session.execute(query)]
