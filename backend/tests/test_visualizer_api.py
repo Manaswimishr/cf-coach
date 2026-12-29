@@ -173,7 +173,7 @@ def test_strange_answers_are_refused(owner, docker, answer, monkeypatch):
     assert (response.status_code, response.json()["code"]) == (503, "visualizer_unavailable")
 
 
-def test_problems_of_docker(owner, docker, monkeypatch):
+def test_problems_of_docker(owner, docker, monkeypatch, caplog):
     docker.answer, docker.exit_code = b"", 137
     assert owner.post(ADDRESS, json={"code": ""}).json()["status"] == "memory_limit"
     docker.exit_code, docker.problem = 125, b"No such image"
@@ -184,6 +184,7 @@ def test_problems_of_docker(owner, docker, monkeypatch):
 
     monkeypatch.setattr(subprocess, "Popen", not_installed)
     assert owner.post(ADDRESS, json={"code": ""}).status_code == 503
+    assert "The docker command was not found" in caplog.text
 
 
 def test_the_code_is_never_logged(owner, docker, caplog):

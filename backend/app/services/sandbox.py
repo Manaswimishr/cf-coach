@@ -77,7 +77,10 @@ def run_container(code: str, program_input: str) -> Recording:
             stderr=subprocess.PIPE,
         )
     except FileNotFoundError as error:
-        raise SandboxError("Docker is not installed.") from error
+        raise SandboxError(
+            "The docker command was not found. If Docker is installed, close all terminals and "
+            "VS Code windows and open them again."
+        ) from error
 
     timed_out = threading.Event()
 

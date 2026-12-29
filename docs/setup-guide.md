@@ -306,6 +306,7 @@ stop the database safely, use `docker compose stop`.
 | Message | Fix |
 |---|---|
 | "running scripts is disabled on this system" | do step A3, then open a new terminal |
+| "The docker command was not found", although Docker is installed | the terminal is older than the installation. Close **all** VS Code windows and terminals, open them again, and check with `docker --version`. If that fails, sign out of Windows and back in |
 | "The visualizer image is missing" | from the repo root: `docker build -t cf-coach-visualizer visualizer` |
 | "cannot connect to the Docker daemon", "docker_engine" or "Is Docker running?" | open Docker Desktop and wait until it runs |
 | "port is already allocated" (5432) | set `POSTGRES_PORT=5433` in `.env`, run `docker compose up -d --wait` again |

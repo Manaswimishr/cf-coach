@@ -39,6 +39,6 @@ def visualize(run: RunRequest, session: Session = Depends(get_session)) -> Recor
         raise Refused(
             503,
             "visualizer_unavailable",
-            "The code could not be run. Check that Docker is running and that the visualizer image "
-            "is built: see docs/phase-6.md.",
+            "The code could not be run. The backend terminal shows the reason, in the line that "
+            "starts with: The visualizer failed",
         ) from error
