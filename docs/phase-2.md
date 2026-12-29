@@ -36,9 +36,16 @@ average diff is +0.1.
 1. Equal ratings give expected = 0.5.
 2. Each solved problem gives diff = 1 - 0.5 = +0.5.
 3. Compared with the user's average: 0.5 - 0.1 = +0.4.
-4. Score = 10 x 0.4 / (10 + 5) = +0.27, so dp is **strong**.
+4. Score = 10 x 0.4 / (10 + 5) = +0.27, which is high enough to be one of the **strengths**, if at most two
+   topics score higher.
 
 With only 5 such problems the score would be 5 x 0.4 / 10 = +0.20: less data, less certainty.
+
+## Focus areas and strengths
+
+The first version called a topic "weak" at -0.10 or lower. On the full sample, 57% of users had no weak
+topic at all, so there is no fixed cutoff any more. **Focus areas** are the 3 lowest topics below 0,
+**strengths** the 3 highest above 0. There can be fewer than 3.
 
 ## Errors
 

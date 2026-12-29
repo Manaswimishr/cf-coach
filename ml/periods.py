@@ -1,4 +1,4 @@
-"""The time periods for all experiments (proposed). All times are midnight UTC on a Monday.
+"""The time periods for all experiments (agreed before the first evaluation). All times are midnight UTC on a Monday.
 
     history            | validation              | test
     ... to 2 Nov 2026  | 2 Nov to 30 Nov 2026    | 30 Nov to 28 Dec 2026

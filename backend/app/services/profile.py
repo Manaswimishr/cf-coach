@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.codeforces.client import CodeforcesClient, CodeforcesError, HandleNotFound
 from app.codeforces.schemas import ApiRatingChange, ApiSubmission
-from app.models import Problem, Submission, User
+from app.models import Problem, RatingChange, Submission, User
 from app.services.problems import link_twins, problemset_is_old, save_problemset
 from app.services.topics import Attempt
 from app.services.user_history import save_user_history
@@ -140,3 +140,13 @@ def load_attempts(
     if before is not None:
         query = query.where(Submission.created_at < before)
     return [Attempt(*row) for row in session.execute(query)]
+
+
+def rating_before(session: Session, user_id: int, before: datetime) -> int | None:
+    """The user's rating as it was at that moment. None before their first rated contest."""
+    return session.scalar(
+        select(RatingChange.new_rating)
+        .where(RatingChange.user_id == user_id, RatingChange.updated_at < before)
+        .order_by(RatingChange.updated_at.desc())
+        .limit(1)
+    )

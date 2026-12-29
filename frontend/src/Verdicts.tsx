@@ -38,7 +38,7 @@ export function Verdicts({ verdicts }: { verdicts: Breakdown["verdicts"] }) {
               className="bar"
               style={{
                 width: `${(100 * submissions) / largest}%`,
-                background: verdict === "OK" ? colors.line : colors.average,
+                background: verdict === "OK" ? colors.line : colors.neutral,
               }}
             />
           </li>

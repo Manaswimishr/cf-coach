@@ -1,10 +1,10 @@
 # CF Coach
 
-A Codeforces practice coach. Enter a handle to see your strong and weak topics, and (in later
+A Codeforces practice coach. Enter a handle to see your focus areas and strengths, and (in later
 phases) get problem recommendations and a C++ code visualizer.
 
-**Status:** Phases 0 (setup), 1 (data collection), 2 (profile page) and 2.5 (dashboard) are done. See [CLAUDE.md](CLAUDE.md) for the
-full plan.
+**Status:** Phases 0 (setup), 1 (data collection), 2 (profile page), 2.5 (dashboard) and 3 (baseline
+recommender, not yet shown in the app) are done. See [CLAUDE.md](CLAUDE.md) for the full plan.
 
 **New computer with nothing installed?** Follow [docs/setup-guide.md](docs/setup-guide.md) instead
 of this page. It goes step by step, with a check after each step.
@@ -121,6 +121,17 @@ through the database, so both may run at the same time **only if they use the sa
 Never run a second copy of the project with its own database at the same time. That also applies to
 a second computer on the same internet connection.
 
+## Evaluating the recommender
+
+Needs the full data. Run from the repo root, with the virtual environment activated and the database
+running. It takes a few minutes, uses no network and changes nothing. The same on Windows:
+
+```bash
+python ml/evaluate.py
+```
+
+See [ml/README.md](ml/README.md) before using any option.
+
 ## Updating to a new version
 
 From the repo root, with the virtual environment activated. The same on Windows, and safe while the
@@ -168,6 +179,6 @@ npm run build
 | `frontend` | React app |
 | `scripts` | Command-line scripts |
 | `data` | Generated files, such as the twin list (never committed) |
-| `ml` | Models (from Phase 3) |
+| `ml` | Evaluation scripts, later the models |
 | `visualizer` | C++ visualizer (from Phase 6) |
 | `docs` | Decisions and a simple explanation of each phase |

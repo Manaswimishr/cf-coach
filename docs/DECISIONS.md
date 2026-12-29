@@ -175,7 +175,7 @@ For each choice: what, why, and why not the main alternative.
 - Not counted: compilation errors, SKIPPED (a later submission replaced it) and submissions still
   being judged. None of them says whether the solution was right.
 
-### The weak/strong score (display only)
+### The topic score
 
     expected = 1 / (1 + 10^((problem_rating - user_rating) / 400))
     diff     = (1 if solved else 0) - expected
@@ -189,10 +189,8 @@ For each choice: what, why, and why not the main alternative.
 - **Why not the plain solve rate:** solving 90% of easy problems is not better than solving 60% of very
   hard ones.
 - **Never for training:** if a user was unrated at the first attempt, the current rating is used. That
-  is information from the future.
-- **To check again:** on the first 8 users the 0.10 cutoff gave many strong and few weak topics. One
-  reason is that harder problems have more tags, and solving them gives a larger diff. Look at the
-  full sample before Phase 3 uses weak tags.
+  is information from the future. The baseline recommender may use the score; Phase 3 explains why.
+- **Changed in Phase 3:** the fixed cutoff of 0.10 is gone. See "Focus areas" below.
 
 ## Phase 2.5
 
@@ -228,3 +226,64 @@ For each choice: what, why, and why not the main alternative.
 - **Why:** Recharts has no heatmap. A CSS grid with one box per day is about 40 lines.
 - **Colors:** one blue that gets darker, with fixed limits (1, 3, 6, 10), so the same color means the
   same number for every user.
+
+## Phase 3
+
+### Focus areas: the 3 lowest topics below 0, no fixed cutoff
+- **What we measured** (3,301 sampled users with scores, as of 2 November 2026): at -0.10, 57% of users
+  had no weak topic. 35% of all topics were "strong" and only 4% "weak". But 92% of the users with at
+  least 3 scored topics have 3 topics below 0.
+- **What:** the 3 lowest topics below 0 are "focus areas", the 3 highest above 0 are "strengths".
+- **Why not a cutoff closer to 0, such as -0.05:** 16% would still have none, while 38% would have 3 or
+  more.
+- **Why the name:** a focus area is only low compared with the user's other topics. It is not proof
+  that they are bad at it.
+- **Limit:** some tags, such as games and strings, score low for most people. The evaluation reports
+  how often each tag is a focus area.
+
+### Split by time: 4 weeks validation, 4 weeks test
+- **What:** history until 2 Nov 2026, validation until 30 Nov, test until 28 Dec (midnight UTC).
+- **Why not a random split:** it would predict the past from the future. In the app, we only ever know
+  the past.
+- **Why not 8 weeks:** 1,794 users tried an older problem in the 4 weeks, which is enough. A longer
+  period also makes hits easier without making the recommender better.
+- **Test stays untouched:** settings are chosen on validation. `evaluate.py` does not read the test
+  period unless `--final-test` is given, which is only for the end of Phase 4.
+
+### Hit rate@10
+- **What:** the share of users who attempted at least one of their 10 recommended problems in the period.
+- **Who counts:** users with a rating at the start who tried at least one candidate problem that was new
+  to them. The others are a miss for every method. The report says how many are left out.
+- **Why not count only solved problems:** the recommender should find problems the user wants to try.
+  Whether they can solve them is what the Phase 4 model predicts.
+- **Limit:** it rewards guessing what users would have done anyway. A method that suggests useful but
+  unexpected problems looks worse than it is.
+
+### No information from after the cutoff
+- Rating, focus areas, popularity and the list of candidates use only earlier data. Tests add future
+  data and check that no recommendation changes.
+- **`solved_count` is not used:** it is today's number. Popularity is the number of sampled users who
+  attempted the problem before the cutoff.
+- **Candidates must have been tried at least 14 days before the cutoff:** we store no contest dates.
+  This proves that the problem existed and gives Codeforces time to rate it.
+- **Why the topic score is allowed here:** the baseline trains nothing and only looks back from the
+  cutoff. The fallback is the rating at the cutoff, not today's. In Phase 4, each training row has its
+  own moment, so there the same fallback would leak.
+
+### The methods we compare with
+- **Random in range**, **most popular** and **popular in range** (the baseline without focus areas).
+- **Why "popular in range":** only this comparison shows whether focus areas help. It gets the same
+  range options as the baseline, so neither has an advantage.
+- **Random is calculated exactly** with combinations, so its result does not depend on luck.
+- **Ratings below 800 count as 800, above 3500 as 3500** for the range, because no problems exist
+  outside. Without this, low-rated users would get no recommendations.
+
+### Known limits of the evaluation
+- **Users were sampled by their rating and activity in December 2026, which is after both cutoffs.** So
+  everybody in the data stayed active until then, and users who quit are missing. Rating bands also
+  describe December, not the cutoff. Results are for active users and are probably too optimistic for
+  all users. It affects every method in the same way, so the comparison between methods is safer than
+  the numbers themselves.
+- The sample has about the same number of users in most rating bands, unlike Codeforces itself.
+- Problem ratings and tags are today's values, because the API has no history of them.
+- The range is chosen on the same period that is reported, so validation results are slightly too good.

@@ -91,8 +91,8 @@ export default function App() {
             <div className="message">
               <h2>See where your practice stands</h2>
               <p>
-                Enter a Codeforces handle to see strong and weak topics, daily activity and solved
-                problems.
+                Enter a Codeforces handle to see your focus areas and strengths, daily activity
+                and solved problems.
               </p>
             </div>
           )}

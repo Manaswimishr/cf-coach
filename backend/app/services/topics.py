@@ -1,8 +1,11 @@
-"""Topic statistics for the profile page.
+"""Topic statistics for the profile page and the baseline recommender.
 
-DISPLAY ONLY: never use the score, or anything else from this file, as a training feature.
-`difference_from_expected` falls back to the user's CURRENT rating when they were unrated at the time.
-That is information from the future, so a model trained on it would be tested unfairly.
+NEVER use the score, or anything else from this file, as a training feature in Phase 4.
+`difference_from_expected` falls back to the user's later rating when they were unrated at the time.
+Seen from that moment, this is the future, so a model trained on it would be tested unfairly.
+
+The recommender may use it, because it trains nothing and looks only back from one cutoff. An
+evaluation must then pass the rating AT THE CUTOFF as `current_rating`, never today's rating.
 """
 
 from collections import defaultdict
@@ -17,9 +20,10 @@ from typing import Literal
 NOT_AN_ATTEMPT = {"COMPILATION_ERROR", "SKIPPED", "TESTING", "SUBMITTED", None}
 
 MIN_PROBLEMS = 5
-CUTOFF = 0.10
+MAX_FOCUS_AREAS = 3
+MAX_STRENGTHS = 3
 
-Label = Literal["strong", "average", "weak", "not_enough_data"]
+Label = Literal["focus", "strength", "other", "not_enough_data"]
 
 
 @dataclass
@@ -53,6 +57,15 @@ class TopicStats:
     average_wrong_attempts: float | None  # over solved problems only
     score: float | None
     label: Label
+
+
+def first_attempts(attempts: Iterable[Attempt]) -> dict[int, Attempt]:
+    """The first real attempt on each problem. Attempts must be given oldest first."""
+    first: dict[int, Attempt] = {}
+    for attempt in attempts:
+        if attempt.verdict not in NOT_AN_ATTEMPT:
+            first.setdefault(attempt.problem_id, attempt)
+    return first
 
 
 def summarize_problems(attempts: Iterable[Attempt]) -> list[ProblemResult]:
@@ -89,7 +102,7 @@ def difference_from_expected(result: ProblemResult, current_rating: int | None) 
 
 
 def topic_stats(results: list[ProblemResult], current_rating: int | None) -> list[TopicStats]:
-    """Statistics for each tag, weakest first. Tags without enough data come last."""
+    """Statistics for each tag, lowest score first. Tags without enough data come last."""
     all_diffs = [difference_from_expected(result, current_rating) for result in results]
     known_diffs = [diff for diff in all_diffs if diff is not None]
     # People retry until they solve, so most diffs are positive. Subtracting the user's own
@@ -113,6 +126,9 @@ def topic_stats(results: list[ProblemResult], current_rating: int | None) -> lis
         if len(diffs) >= MIN_PROBLEMS:
             # The + 5 pulls topics with few problems towards 0.
             score = sum(diff - average_diff for diff in diffs) / (len(diffs) + 5)
+            # Computers add decimals with tiny errors. Without rounding, a true 0 could become
+            # -0.00000000000000001 and count as below 0.
+            score = round(score, 6)
 
         topics.append(
             TopicStats(
@@ -123,17 +139,23 @@ def topic_stats(results: list[ProblemResult], current_rating: int | None) -> lis
                 average_solved_rating=mean(solved_ratings) if solved_ratings else None,
                 average_wrong_attempts=mean(r.wrong_attempts for r in solved) if solved else None,
                 score=score,
-                label=label_for(score),
+                label="not_enough_data" if score is None else "other",
             )
         )
-    return sorted(topics, key=lambda t: (t.score is None, t.score or 0, t.tag))
+    topics.sort(key=lambda t: (t.score is None, t.score or 0, t.tag))
+    label_topics(topics)
+    return topics
 
 
-def label_for(score: float | None) -> Label:
-    if score is None:
-        return "not_enough_data"
-    if score <= -CUTOFF:
-        return "weak"
-    if score >= CUTOFF:
-        return "strong"
-    return "average"
+def label_topics(topics: list[TopicStats]) -> None:
+    """Mark up to 3 focus areas and up to 3 strengths. Topics must be sorted by score.
+
+    There is no fixed cutoff: with -0.10, more than half of the sampled users had no weak topic.
+    """
+    scored = [topic for topic in topics if topic.score is not None]
+    for topic in scored[:MAX_FOCUS_AREAS]:
+        if topic.score < 0:
+            topic.label = "focus"
+    for topic in scored[-MAX_STRENGTHS:]:
+        if topic.score > 0:
+            topic.label = "strength"

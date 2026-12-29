@@ -16,7 +16,7 @@ export type Summary = {
   fetched_at: string;
 };
 
-export type TopicLabel = "strong" | "average" | "weak" | "not_enough_data";
+export type TopicLabel = "focus" | "strength" | "other" | "not_enough_data";
 
 export type Topic = {
   tag: string;

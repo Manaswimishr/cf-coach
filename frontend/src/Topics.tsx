@@ -12,17 +12,17 @@ import type { Topic, TopicLabel } from "./api";
 import { AXIS, colors } from "./chartStyle";
 
 const LABELS: Record<TopicLabel, string> = {
-  strong: "Strong",
-  average: "Average",
-  weak: "Weak",
+  focus: "Focus area",
+  strength: "Strength",
+  other: "–",
   not_enough_data: "Not enough data",
 };
 
 const BAR_COLORS = {
-  strong: colors.strong,
-  average: colors.average,
-  weak: colors.weak,
-  not_enough_data: colors.average, // never drawn: these topics have no score
+  focus: colors.focus,
+  strength: colors.strength,
+  other: colors.neutral,
+  not_enough_data: colors.neutral, // never drawn: these topics have no score
 };
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -34,17 +34,40 @@ export function Topics({ topics, rated }: { topics: Topic[]; rated: boolean }) {
     <section className="card full">
       <h2>Topics</h2>
       {scored.length > 0 ? (
-        <TopicChart topics={scored} />
+        <>
+          <Highlights topics={scored} />
+          <TopicChart topics={scored} />
+        </>
       ) : (
         <p className="muted">
           {rated
             ? "No topic has 5 attempted problems with a rating yet."
-            : "Strong and weak topics appear after the first rated contest."}
+            : "Focus areas and strengths appear after the first rated contest."}
         </p>
       )}
       <p className="muted scroll-hint">Swipe the table sideways for all columns.</p>
       <TopicTable topics={topics} />
     </section>
+  );
+}
+
+/** The topics are sorted from the lowest score to the highest. */
+function Highlights({ topics }: { topics: Topic[] }) {
+  const names = (label: TopicLabel) =>
+    topics.filter((topic) => topic.label === label).map((topic) => topic.tag);
+  const groups = [
+    { title: "Focus areas", color: colors.focus, tags: names("focus") },
+    { title: "Strengths", color: colors.strength, tags: names("strength").reverse() },
+  ];
+  return (
+    <dl className="highlights">
+      {groups.map(({ title, color, tags }) => (
+        <div key={title} style={{ borderColor: color }}>
+          <dt>{title}</dt>
+          <dd>{tags.join(", ") || "None right now"}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -54,13 +77,14 @@ function TopicChart({ topics }: { topics: Topic[] }) {
     <>
       <p className="muted">
         Do you solve this topic more or less often than you usually do, given how hard the problems
-        are? 0 is your own average. Weak is −0.10 or lower, strong is +0.10 or higher.
+        are? 0 is your own average. Focus areas are your 3 lowest topics below 0, strengths your 3
+        highest above 0.
       </p>
       <ul className="legend">
-        {(["weak", "average", "strong"] as const).map((label) => (
+        {(["focus", "strength", "other"] as const).map((label) => (
           <li key={label}>
             <span style={{ background: BAR_COLORS[label] }} />
-            {LABELS[label]}
+            {label === "other" ? "Other topics" : LABELS[label]}
           </li>
         ))}
       </ul>
@@ -97,7 +121,7 @@ function TopicChart({ topics }: { topics: Topic[] }) {
 function TopicTooltip({ topic }: { topic: Topic }) {
   return (
     <div className="tooltip">
-      <strong>{signed(topic.score!)}</strong> {LABELS[topic.label]}
+      <strong>{signed(topic.score!)}</strong> {topic.label !== "other" && LABELS[topic.label]}
       <br />
       {topic.tag}: solved {topic.solved} of {topic.attempted}
     </div>
@@ -112,7 +136,7 @@ function TopicTable({ topics }: { topics: Topic[] }) {
         <thead>
           <tr>
             <th>Topic</th>
-            <th>Level</th>
+            <th>Group</th>
             <th>Score</th>
             <th>Solved</th>
             <th>Attempted</th>

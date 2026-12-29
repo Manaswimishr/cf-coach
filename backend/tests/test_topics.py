@@ -6,7 +6,7 @@ from app.services.topics import (
     Attempt,
     ProblemResult,
     expected_solve_rate,
-    label_for,
+    first_attempts,
     summarize_problems,
     topic_stats,
 )
@@ -70,25 +70,56 @@ def test_score_matches_a_calculation_by_hand():
     topics = by_tag([result("dp")] * 10 + [result("math", solved=False)] * 10)
     assert topics["dp"].score == pytest.approx(10 * 0.5 / 15)
     assert topics["math"].score == pytest.approx(-10 * 0.5 / 15)
-    assert (topics["dp"].label, topics["math"].label) == ("strong", "weak")
+    assert (topics["dp"].label, topics["math"].label) == ("strength", "focus")
 
 
-def test_solving_everything_equally_well_is_average_not_strong():
+def test_solving_everything_equally_well_gives_no_strengths():
     topics = by_tag([result("dp")] * 10 + [result("math")] * 10)
-    assert {topic.label for topic in topics.values()} == {"average"}
+    assert {topic.label for topic in topics.values()} == {"other"}
 
 
-@pytest.mark.parametrize(
-    ("score", "label"),
-    [(-0.1, "weak"), (-0.099, "average"), (0.099, "average"), (0.1, "strong"), (None, "not_enough_data")],
-)
-def test_cutoffs(score, label):
-    assert label_for(score) == label
+def solved_out_of_ten(counts):
+    """Ten equally hard problems for each tag, with this many of them solved."""
+    results = []
+    for tag, solved in counts.items():
+        results += [result(tag, solved=i < solved) for i in range(10)]
+    return by_tag(results)
+
+
+def tags_with(topics, label):
+    return [topic.tag for topic in topics.values() if topic.label == label]
+
+
+def test_only_the_three_lowest_and_three_highest_topics_get_a_label():
+    # 5 of 10 is exactly average here.
+    topics = solved_out_of_ten({"a": 1, "b": 2, "c": 3, "d": 4, "e": 6, "f": 7, "g": 8, "h": 9})
+    assert tags_with(topics, "focus") == ["a", "b", "c"]
+    assert tags_with(topics, "other") == ["d", "e"]
+    assert tags_with(topics, "strength") == ["f", "g", "h"]
+
+
+def test_a_topic_above_zero_is_never_a_focus_area():
+    topics = solved_out_of_ten({"a": 1, "b": 6, "c": 6, "d": 7})
+    assert tags_with(topics, "focus") == ["a"]
+    assert tags_with(topics, "strength") == ["b", "c", "d"]
+
+
+def test_rounding_errors_do_not_create_focus_areas():
+    # Every topic has the same mix of ratings, so every true score is 0.
+    ratings = [800, 1100, 1300, 1700, 1900]
+    topics = by_tag([result(tag, problem_rating=r) for tag in "abcd" for r in ratings])
+    assert {topic.label for topic in topics.values()} == {"other"}
+
+
+def test_first_attempts_ignores_what_is_not_an_attempt():
+    first = first_attempts(attempts("COMPILATION_ERROR", None, "WRONG_ANSWER", "OK"))
+    assert first[1].verdict == "WRONG_ANSWER"
+    assert first_attempts(attempts("COMPILATION_ERROR")) == {}
 
 
 def test_needs_five_rated_problems():
     assert by_tag([result()] * 4)["dp"].label == "not_enough_data"
-    assert by_tag([result()] * 5)["dp"].label == "average"
+    assert by_tag([result()] * 5)["dp"].label == "other"
     unrated = [result(problem_rating=None)]
     topic = by_tag([result()] * 4 + unrated)["dp"]
     assert (topic.attempted, topic.label) == (5, "not_enough_data")
@@ -100,7 +131,7 @@ def test_unrated_user_falls_back_to_current_rating_or_gets_no_label():
     assert by_tag(results, current_rating=None)["dp"].label == "not_enough_data"
 
 
-def test_special_is_not_a_topic_and_order_is_weakest_first():
+def test_special_is_not_a_topic_and_order_is_lowest_first():
     results = (
         [result("*special")] * 5 + [result("dp")] * 5 + [result("math", solved=False)] * 5
         + [result("trees")]

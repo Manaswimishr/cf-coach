@@ -2,6 +2,8 @@
 
     python ml/check_cutoffs.py
 
+Result: no fixed cutoff. The app uses each user's 3 lowest topics below 0 (see docs/DECISIONS.md).
+
 Reads only sampled users and only submissions from before the test period. Scores use only what
 was known on VALIDATION_START. Prints totals, never handles. Changes nothing.
 """
@@ -18,11 +20,12 @@ from sqlalchemy import func, select  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import get_engine  # noqa: E402
-from app.models import RatingChange, User  # noqa: E402
-from app.services.profile import load_attempts  # noqa: E402
+from app.models import User  # noqa: E402
+from app.services.profile import load_attempts, rating_before  # noqa: E402
+from app.services.recommender import MIN_PROBLEM_AGE  # noqa: E402
 from app.services.topics import (  # noqa: E402
-    NOT_AN_ATTEMPT,
     Attempt,
+    first_attempts,
     summarize_problems,
     topic_stats,
 )
@@ -31,19 +34,8 @@ from periods import TEST_END, VALIDATION_END, VALIDATION_START  # noqa: E402
 CUTOFFS = [0.03, 0.05, 0.075, 0.10, 0.15]
 # Possible starts of a period that ends at VALIDATION_END: 4 and 8 weeks long
 WINDOW_STARTS = [VALIDATION_START, VALIDATION_END - timedelta(weeks=8)]
-# Codeforces rates a problem some days after its contest, so very new problems have no rating yet.
-MIN_PROBLEM_AGE = timedelta(days=14)
 
 Scores = dict[str, float]  # tag -> score
-
-
-def rating_before(session: Session, user_id: int, before: datetime) -> int | None:
-    return session.scalar(
-        select(RatingChange.new_rating)
-        .where(RatingChange.user_id == user_id, RatingChange.updated_at < before)
-        .order_by(RatingChange.updated_at.desc())
-        .limit(1)
-    )
 
 
 def scores_at(attempts: list[Attempt], rating: int, moment: datetime) -> Scores:
@@ -51,15 +43,6 @@ def scores_at(attempts: list[Attempt], rating: int, moment: datetime) -> Scores:
     history = [attempt for attempt in attempts if attempt.created_at < moment]
     topics = topic_stats(summarize_problems(history), rating)
     return {topic.tag: topic.score for topic in topics if topic.score is not None}
-
-
-def first_attempts(attempts: list[Attempt]) -> dict[int, Attempt]:
-    """The first real attempt on each problem."""
-    first: dict[int, Attempt] = {}
-    for attempt in attempts:
-        if attempt.verdict not in NOT_AN_ATTEMPT:
-            first.setdefault(attempt.problem_id, attempt)
-    return first
 
 
 def percent(part: int, total: int) -> str:
