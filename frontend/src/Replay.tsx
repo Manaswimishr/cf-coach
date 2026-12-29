@@ -1,5 +1,8 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Recording } from "./api";
+import { CallStack } from "./CallStack";
+import { CallTree } from "./CallTree";
+import { callLabel, MAX_DRAWN_CALLS } from "./calls";
 import { outputAt } from "./recording";
 import { VariableList } from "./VariableList";
 
@@ -18,7 +21,7 @@ const SPEEDS = [
 
 /** The controls, the variables and the output of one step. */
 export function Replay({ code, recording, index, onMove }: Props) {
-  const { steps } = recording;
+  const { calls, steps } = recording;
   const last = steps.length - 1;
   const step = steps[index];
   const slider = useRef<HTMLInputElement>(null);
@@ -68,7 +71,7 @@ export function Replay({ code, recording, index, onMove }: Props) {
         </h2>
         <p className="muted">
           {index === last ? lastStepText(recording) : `Line ${step.line} runs next.`}
-          {step.function !== "main" && ` You are in ${step.function ?? "a function"}.`}
+          {step.call !== 0 && ` You are in ${callLabel(calls[step.call])}.`}
         </p>
         <code className="next-line">{code.split("\n")[step.line - 1]?.trim()}</code>
         <input
@@ -109,10 +112,28 @@ export function Replay({ code, recording, index, onMove }: Props) {
           </select>
         </div>
       </section>
+      {calls.length > 1 && calls.length <= MAX_DRAWN_CALLS && (
+        <section className="card">
+          <h2>Call tree</h2>
+          <CallTree recording={recording} index={index} />
+        </section>
+      )}
       <section className="card">
-        <h2>Variables</h2>
+        <h2>Variables{calls.length > 1 && ` of ${callLabel(calls[step.call])}`}</h2>
         <VariableList code={code} steps={steps} index={index} />
       </section>
+      {calls.length > 1 && (
+        <section className="card">
+          <h2>Call stack</h2>
+          {calls.length > MAX_DRAWN_CALLS && (
+            <p className="muted">
+              This run has {calls.length} calls, too many to draw as a tree. This is the path from
+              the running call back to main.
+            </p>
+          )}
+          <CallStack code={code} recording={recording} index={index} />
+        </section>
+      )}
       <section className="card">
         <h2>Output</h2>
         <pre className="program-text">{outputAt(recording, index) || "Nothing printed yet."}</pre>

@@ -550,3 +550,17 @@ For each choice: what, why, and why not the main alternative.
 - **What:** `npm test` checks the rules in `shapes.ts` and `recording.ts`.
 - **Why:** it is part of Node.js, so no new package. It can only test functions without page elements. The page itself
   was checked in a real browser by hand.
+
+## Phase 7
+
+### Steps store the number of their call, not the whole call stack
+- **Why:** the recording stays small, also in a deep recursion. The tree and the stack follow from the callers.
+- **The price:** the variables of older calls can be out of date. The page says so on every older card.
+
+### FinishBreakpoint for the end of a call
+- **Why:** it is exact, and it knows the returned value.
+- **Why not compare the depth of the stack:** two calls in a row have the same depth. The old rule (the last line of the
+  function was reached) was wrong for functions on one line.
+
+### No call tree above 60 calls
+- **Why:** nobody can read it. The call stack still shows the path to the running call.

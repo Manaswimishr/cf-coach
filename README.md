@@ -176,7 +176,8 @@ docker build -t cf-coach-visualizer visualizer
 Then start the backend and the frontend, sign in with a verified handle and open **Visualizer** at the top of
 the page (http://localhost:5173/#visualizer).
 
-Programs to try are in `visualizer/examples`: `sorting.cpp`, `binary_search.cpp` and `paths.cpp` (a grid). Copy one
+Programs to try are in `visualizer/examples`: `sorting.cpp`, `binary_search.cpp`, `paths.cpp` (a grid), `fibonacci.cpp`
+and `merge_sort.cpp` (recursion). Copy one
 into the editor. The input is in the comment at the top, if it needs one.
 
 Without the page, in a terminal with the virtual environment activated:
@@ -185,7 +186,7 @@ Without the page, in a terminal with the virtual environment activated:
 python visualizer/try_it.py visualizer/examples/sorting.cpp --input "3  3 1 2"
 ```
 
-How it works: [docs/phase-6.md](docs/phase-6.md).
+How it works: [docs/phase-6.md](docs/phase-6.md) and [docs/phase-7.md](docs/phase-7.md).
 
 ## Tests
 

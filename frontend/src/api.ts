@@ -124,9 +124,17 @@ export type Value = string | ArrayValue;
 
 export type Variable = { name: string; type: string; scope: "local" | "global"; value: Value };
 
+/** One call of a function. Its number is its position in Recording.calls. */
+export type Call = {
+  function: string;
+  arguments: string[]; // "4", or a name like "a" for an array
+  caller: number | null; // null for main
+  result: string | null; // null if there is none, or if it is not a simple value
+};
+
 export type Step = {
   line: number; // runs next
-  function: string | null;
+  call: number; // the running call
   variables: Variable[];
   output_length: number; // characters printed until now
 };
@@ -134,6 +142,7 @@ export type Step = {
 export type Recording = {
   status: string; // "finished", "compile_error", "crashed" or the limit that stopped it
   message: string;
+  calls: Call[]; // in the order in which they started
   steps: Step[];
   output: string;
 };

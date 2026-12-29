@@ -34,6 +34,14 @@ def plain(value):
     return value if isinstance(value, str) else [plain(item) for item in value["items"]]
 
 
+def labels(result):
+    """["main()", "fib(2) = 1"]"""
+    return [
+        f"{c['function']}({', '.join(c['arguments'])})" + (f" = {c['result']}" if c["result"] else "")
+        for c in result["calls"]
+    ]
+
+
 # --- What is recorded ---
 
 
@@ -41,7 +49,7 @@ def test_lines_variables_and_output():
     result = run_main('int n;\ncin >> n;\nn *= 2;\ncout << n << "\\n";\ncout << "é!";', "21")
     assert (result["status"], result["output"]) == ("finished", "42\né!")
     steps = {step["line"]: step for step in result["steps"]}
-    assert steps[7]["function"] == "main"
+    assert result["calls"][steps[7]["call"]]["function"] == "main"
     assert values(steps[7]) == {"n": "21"}  # line 7 has not run yet
     assert values(steps[8]) == {"n": "42"}
     assert [steps[n]["output_length"] for n in (8, 9, 10)] == [0, 3, 5]
@@ -95,7 +103,7 @@ def test_variables_are_hidden_until_they_are_set():
 def test_functions_and_global_variables():
     before = "int calls = 0;\nint half(int n) {\nint result = n / 2;\ncalls++;\nreturn result;\n}\n"
     result = run_main("int a = half(8) + half(6);\nreturn 0;", before=before)
-    inside = [s for s in result["steps"] if s["function"].startswith("half")]
+    inside = [s for s in result["steps"] if s["call"] > 0]
     assert [values(s)["n"] for s in inside if s["line"] == 6] == ["8", "6"]
     # The second call must not show the result of the first one.
     assert all("result" not in values(s) for s in inside if s["line"] == 6)
@@ -112,8 +120,111 @@ def test_the_standard_library_is_stepped_over():
         before=before,
     )
     assert result["status"] == "finished"
-    assert {s["function"] for s in result["steps"]} == {"main"}
+    assert labels(result) == ["main()"]
     assert values(result["steps"][-1])["v"] == ["1", "2", "3"]
+
+
+# --- Function calls ---
+
+
+def test_recursion_with_callers_and_results():
+    before = "int fib(int n) {\nif (n < 2) return n;\nreturn fib(n - 1) + fib(n - 2);\n}\n"
+    result = run_main("int x = fib(3);\nreturn 0;", before=before)
+    assert labels(result) == [
+        "main()", "fib(3) = 2", "fib(2) = 1", "fib(1) = 1", "fib(0) = 0", "fib(1) = 1",
+    ]  # fmt: skip
+    assert [c["caller"] for c in result["calls"]] == [None, 0, 1, 2, 2, 1]
+    # Every call has its own n, also when the function continues after an inner call.
+    first = [values(s)["n"] for s in result["steps"] if s["call"] == 1]
+    assert len(first) >= 3 and set(first) == {"3"}
+
+
+def test_the_way_back_is_recorded():
+    before = "void go(int n) {\nif (n > 0) {\ngo(n - 1);\n}\n}\n"
+    result = run_main("go(2);\nint x = 1;\nreturn x;", before=before)
+    seen = [(s["call"], s["line"]) for s in result["steps"]]
+    assert seen[-6:] == [(3, 8), (2, 8), (1, 8), (0, 11), (0, 12), (0, 13)]
+
+
+def test_functions_on_one_line_and_other_results():
+    before = """int down(int n) { return n < 1 ? 7 : down(n - 1); }
+bool even(long long n) { return n % 2 == 0; }
+double half(const double &x) { return x / 2; }
+string name(string s, char c) { return s + c; }
+void nothing() {}
+struct P { int x; int get(int y) { return x + y; } };
+template <class T> T same(T x) { return x; }
+"""
+    result = run_main(
+        "down(2);\neven(4);\nhalf(3);\nname(\"a\", 'b');\nnothing();\nP p{4};\np.get(1);\nsame(5);",
+        before=before,
+    )
+    assert labels(result) == [
+        "main()", "down(2) = 7", "down(1) = 7", "down(0) = 7", "even(4) = true", "half(3) = 1.5",
+        "name(s, 98 'b')", "nothing()", "P::get(1) = 5", "same<int>(5) = 5",
+    ]  # fmt: skip
+
+
+def test_arrays_as_arguments():
+    before = """int g[4] = {1, 2, 3, 4};
+void change(int a[], int n) {
+a[0] = n;
+if (n > 0) change(a + 1, n - 1);
+}
+int corner(int t[][3], const int *p, char *s, int *unknown) {
+return t[1][2];
+}
+"""
+    body = "int n = 3;\nint a[n] = {};\nint t[2][3] = {{1, 2, 3}, {4, 5, 6}};\nchar s[5] = \"hey\";" \
+           "\nchange(a, 2);\nchange(g, 0);\ncorner(t, g, s, new int[2]);"
+    result = run_main(body, before=before)
+    assert labels(result)[1:4] == ["change(a, 2)", "change(a, 1)", "change(a, 0)"]
+    last = {s["call"]: values(s) for s in result["steps"]}
+    assert (last[1]["a"], last[2]["a"], last[3]["a"]) == (["2", "1", "0"], ["1", "0"], ["0"])
+    assert last[4]["a"] == ["0", "2", "3", "4"]
+    assert (last[5]["t"], last[5]["p"]) == ([["1", "2", "3"], ["4", "5", "6"]], ["0", "2", "3", "4"])
+    assert '"hey"' in last[5]["s"]
+    assert last[5]["unknown"].startswith("0x")  # nobody knows its length
+
+
+def test_recursive_lambdas():
+    body = """function<int(int)> fact = [&](int n) {
+if (n == 0) return 1;
+return n * fact(n - 1);
+};
+int x = fact(2);
+auto dfs = [&](auto &&self, int n) -> int {
+if (n == 0) return 0;
+return self(self, n - 1) + 1;
+};
+x = dfs(dfs, 1);
+function<bool(int, int)> larger = [](int a, int b) { return a > b; };
+vector<int> v = {1, 2, 3};
+sort(v.begin(), v.end(), [](int a, int b) { return a > b; });
+return 0;"""
+    result = run_main(body)
+    assert result["status"] == "finished"
+    assert labels(result) == [
+        "main()", "fact(2) = 2", "fact(1) = 1", "fact(0) = 1", "dfs(self, 1) = 1", "dfs(self, 0) = 0",
+    ]  # fmt: skip
+    assert [c["caller"] for c in result["calls"]] == [None, 0, 1, 2, 0, 4]
+    assert values(result["steps"][-1])["v"] == ["3", "2", "1"]
+
+
+def test_exceptions_end_several_calls():
+    before = "void fall(int n) {\nif (n == 0) throw 5;\nfall(n - 1);\n}\nint one() {\nreturn 1;\n}\n"
+    body = "int x = 0;\ntry {\nfall(2);\n} catch (int e) {\nx = e;\n}\nx += one();\nreturn 0;"
+    result = run_main(body, before=before)
+    assert labels(result) == ["main()", "fall(2)", "fall(1)", "fall(0)", "one() = 1"]
+    assert result["calls"][4]["caller"] == 0
+    assert values(result["steps"][-1])["x"] == "6"
+
+
+def test_very_deep_recursion():
+    before = "int deep(int n) {\nint x = n;\nreturn deep(n + 1) + x;\n}\n"
+    result = run_main("deep(0);", before=before)
+    assert result["status"] == "step_limit", result["message"]
+    assert len(result["calls"]) > 400
 
 
 # --- How it can end ---

@@ -6,12 +6,12 @@ import type { ArrayValue, Recording, Step, Value, Variable } from "./api";
 export type ShownVariable = Variable & { changed: boolean; before?: Value };
 
 /**
- * The variables of a step. `changed` compares them with the last earlier step of the same function,
- * because a function that was called in between has other variables.
+ * The variables of a step. `changed` compares them with the last earlier step of the same call,
+ * because in a recursion, every call has its own variables.
  */
 export function variablesAt(steps: Step[], index: number): ShownVariable[] {
   const step = steps[index];
-  const before = steps.findLast((earlier, i) => i < index && earlier.function === step.function);
+  const before = steps.findLast((earlier, i) => i < index && earlier.call === step.call);
   const old = new Map(before?.variables.map((v) => [v.name, v.value]));
   return step.variables.map((variable) => ({
     ...variable,

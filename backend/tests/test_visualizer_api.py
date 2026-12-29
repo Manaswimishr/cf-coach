@@ -19,14 +19,17 @@ from app.services import sandbox
 
 ADDRESS = "/users/owner/visualizer"
 STEP = {
-    "line": 3, "function": "main", "output_length": 0,
+    "line": 3, "call": 0, "output_length": 0,
     "variables": [
         {"name": "n", "type": "int", "scope": "local", "value": "5"},
         {"name": "a", "type": "int [200]", "scope": "global",
          "value": {"length": 200, "items": ["1", {"length": 1, "items": ["2"]}]}},
     ],
 }  # fmt: skip
-GOOD = {"status": "finished", "message": "The program finished.", "steps": [STEP], "output": "hi"}
+MAIN = {"function": "main", "arguments": [], "caller": None, "result": None}
+FIB = {"function": "fib", "arguments": ["4"], "caller": 0, "result": "3"}
+GOOD = {"status": "finished", "message": "The program finished.", "calls": [MAIN, FIB],
+        "steps": [STEP], "output": "hi"}  # fmt: skip
 
 
 class FakeDocker:
@@ -160,6 +163,12 @@ def changed(**changes):
     changed(message=None),
     changed(steps=[STEP] * 1001),
     changed(steps=[STEP | {"line": 0}]),
+    changed(steps=[STEP | {"call": 2}]),
+    changed(calls=[]),
+    changed(calls=[MAIN, FIB | {"caller": 1}]),  # it would be its own caller
+    changed(calls=[MAIN, FIB | {"caller": None}]),
+    changed(calls=[FIB, FIB]),
+    changed(calls=[MAIN] + [FIB] * 1000),
     changed(steps=[STEP | {"line": "3"}]),
     changed(steps=[STEP | {"variables": STEP["variables"] * 30}]),
     changed(steps=[STEP | {"variables": [STEP["variables"][0] | {"value": {"length": 1, "items": ["1"] * 101}}]}]),

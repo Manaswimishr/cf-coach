@@ -1,6 +1,7 @@
 // Run with: npm test. Uses the test runner that is part of Node.js (22.18 or newer).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { callLabel, lastStepOf, openCalls, placeCalls } from "../src/calls.ts";
 import { compilerErrors, outputAt, shortType, variablesAt } from "../src/recording.ts";
 import { findIndexUses, readable, shapeOf } from "../src/shapes.ts";
 
@@ -95,14 +96,29 @@ test("values of GDB are made readable", () => {
   assert.equal(readable("-5"), "-5");
 });
 
-test("a variable is compared with the last step of the same function", () => {
-  const step = (name, ...variables) => ({ line: 1, function: name, variables, output_length: 1 });
+test("a variable is compared with the last step of the same call", () => {
+  const step = (call, ...variables) => ({ line: 1, call, variables, output_length: 1 });
   const x = (value) => variable("x", "int", value);
-  const steps = [step("main", x("1")), step("f", x("9")), step("main", x("1"), variable("y", "int", "2"))];
+  const steps = [step(0, x("1")), step(1, x("9")), step(0, x("1"), variable("y", "int", "2"))];
   assert.deepEqual(variablesAt(steps, 2).map((v) => v.changed), [false, true]);
   assert.deepEqual(variablesAt(steps, 1).map((v) => v.changed), [false]);
   assert.equal(outputAt({ steps, output: "😀b" }, 0), "😀");
   assert.equal(outputAt({ steps, output: "😀b" }, 2), "😀b");
+});
+
+test("open calls, and where an older call stopped", () => {
+  const call = (caller, ...args) => ({ function: "f", arguments: args, caller, result: null });
+  const calls = [call(null), call(0, "2"), call(1, "1"), call(1, "0")];
+  const steps = [0, 1, 1, 2, 1, 3, 0].map((number) => ({ call: number }));
+  assert.equal(callLabel(call(0, "a", "3")), "f(a, 3)");
+  assert.deepEqual(openCalls({ calls, steps }, 3), [2, 1, 0]);
+  assert.deepEqual(openCalls({ calls, steps }, 5), [3, 1, 0]);
+  assert.equal(lastStepOf(steps, 1, 3), 2);
+  assert.equal(lastStepOf(steps, 1, 5), 4);
+  assert.deepEqual(
+    placeCalls(calls).map((node) => [node.column, node.level]),
+    [[0.5, 0], [0.5, 1], [0, 2], [1, 2]],
+  );
 });
 
 test("types and compiler errors", () => {

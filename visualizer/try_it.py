@@ -36,10 +36,15 @@ def main() -> None:
         raise SystemExit(str(error)) from error
 
     source = code.splitlines()
-    before: dict[tuple[str, str], str] = {}
+    before: dict[tuple[int, str], str] = {}
+    seen_calls: set[int] = set()
     for number, step in enumerate(result["steps"][: args.steps], start=1):
         print(f"{number:4}  line {step['line']:<4}{source[step['line'] - 1].strip()}")
-        now = {(step["function"], v["name"]): as_text(v["value"]) for v in step["variables"]}
+        call = result["calls"][step["call"]]
+        if step["call"] not in seen_calls:
+            seen_calls.add(step["call"])
+            print(f"{'':6}--> {call['function']}({', '.join(call['arguments'])})")
+        now = {(step["call"], v["name"]): as_text(v["value"]) for v in step["variables"]}
         for (_, name), text in ((k, t) for k, t in now.items() if before.get(k) != t):
             print(f"{'':12}{name} = {text}")
         before = now

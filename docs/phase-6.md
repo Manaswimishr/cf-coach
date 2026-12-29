@@ -1,6 +1,6 @@
 # Phase 6: visualizer core
 
-**Status:** done. Recursion, trees and graphs follow in Phase 7.
+**Status:** done. Recursion, trees and graphs: see [phase-7.md](phase-7.md).
 
 ## In one paragraph
 
@@ -24,7 +24,7 @@ continue. GDB started the program itself, so it needs no special rights for that
 One step looks like this:
 
 ```json
-{"line": 11, "function": "main", "output_length": 0, "variables": [
+{"line": 11, "call": 0, "output_length": 0, "variables": [
   {"name": "i", "type": "int", "scope": "local", "value": "1"},
   {"name": "a", "type": "std::vector<int>", "scope": "local", "value": {"length": 3, "items": ["3", "0", "0"]}}
 ]}
@@ -67,7 +67,7 @@ the page only changes one number, the index of the step.
 | `shapes.ts` | decides what is drawn: which boxes, which changed, which arrows |
 | `recording.ts` | small functions without any page code: what changed, what was printed until now, short type names |
 
-- **"Changed":** a variable is compared with the last earlier step *of the same function*. If `main` calls `f` and
+- **"Changed":** a variable is compared with the last earlier step *of the same call*. If `main` calls `f` and
   comes back, the variables of `main` are compared with the time before the call.
 - **Output:** every step only stores how many characters were printed until then. The page cuts the full output there.
 - **Highlight:** the marked line runs *next*. After a crash, the last line is red.
@@ -91,7 +91,7 @@ the page only changes one number, the index of the step.
 | `string` with `s[i]`, `vector<string>` with `maze[r][c]` | one box per character |
 | everything else | a small card with the value as text |
 
-A box is dark blue if its value differs from the last earlier step of the same function.
+A box is dark blue if its value differs from the last earlier step of the same call.
 
 **How does the page know that `i` is an index of `a`?** The recording does not say it: for GDB, `i` is just a
 number. So `findIndexUses` searches the code for the text `a[i]`:
@@ -139,8 +139,6 @@ limited while it is read.
 
 - The arrows come from searching the text, not from really understanding C++. If two functions use the same names for
   different things, an arrow can be wrong. The values are always the real ones.
-- In `void f(int a[])`, C++ passes only an address, without the length. It is shown as an address. A
-  `vector<int>&` is drawn.
 - Large arrays show the first 100 items, and grids the first 20 rows and columns.
 - A `priority_queue` is drawn in the order of its heap: only the first box is sure to be the top.
 
@@ -175,7 +173,7 @@ line and stores every value. Containers such as `vector` are read with the prett
 memory a vector is only three pointers.
 
 **4. How does the page know what changed and where the arrows go?**
-Changed: compare the value with the last earlier step of the same function. Comparing with the step directly before
+Changed: compare the value with the last earlier step of the same call. Comparing with the step directly before
 would be wrong after a call, because the called function has other variables. Arrows: a search for `a[i]` in the
 code, as described above. It is a rule of thumb, and I can name the cases where it fails.
 

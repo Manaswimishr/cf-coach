@@ -4,12 +4,19 @@ import { ArrayDrawing } from "./ArrayDrawing";
 import { shortType, valueText, variablesAt } from "./recording";
 import { findIndexUses, readable, shapeOf } from "./shapes";
 
-type Props = { code: string; steps: Step[]; index: number };
+type Props = { code: string; steps: Step[]; index: number; isOlderCall?: boolean };
 
 /** All variables of one step. Arrays are drawn and come first, everything else is a small card. */
-export function VariableList({ code, steps, index }: Props) {
+export function VariableList({ code, steps, index, isOlderCall = false }: Props) {
   const uses = useMemo(() => findIndexUses(code), [code]);
-  const variables = variablesAt(steps, index).map((variable, _, all) => ({
+  let now = variablesAt(steps, index);
+  if (isOlderCall) {
+    // Global variables are shown with the running call. And nothing has just changed here.
+    now = now
+      .filter((variable) => variable.scope === "local")
+      .map((variable) => ({ ...variable, changed: false, before: undefined }));
+  }
+  const variables = now.map((variable, _, all) => ({
     ...variable,
     shape: shapeOf(variable, variable.before, all, uses),
   }));

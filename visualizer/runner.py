@@ -74,7 +74,7 @@ def compile_code(code):
 
 
 def record(input_text):
-    """Run the program in GDB. Returns the steps and how it ended."""
+    """Run the program in GDB. Returns the calls, the steps and how it ended."""
     trace, output, input_file = PRIVATE / "trace.jsonl", WORK / "output.txt", WORK / "input.txt"
     input_file.write_text(input_text, encoding="utf-8")
     exit_code = run(
@@ -86,8 +86,16 @@ def record(input_text):
 
     lines = trace.read_text(encoding="utf-8").splitlines(keepends=True) if trace.exists() else []
     # A line without its end was being written when the time was over.
-    steps = [json.loads(line) for line in lines if line.endswith("\n")]
-    end = steps.pop() if steps and "end" in steps[-1] else {"end": "tracer_error"}
+    calls, steps, end = [], [], {"end": "tracer_error"}
+    for entry in (json.loads(line) for line in lines if line.endswith("\n")):
+        if "line" in entry:
+            steps.append(entry)
+        elif "function" in entry:
+            calls.append(entry | {"result": None})
+        elif "ended" in entry:
+            calls[entry["ended"]]["result"] = entry["result"]
+        else:
+            end = entry
     if exit_code is None:
         end = {"end": "time_limit"}
 
@@ -98,7 +106,7 @@ def record(input_text):
     for step in steps:  # characters are easier for the page than bytes
         until_now = printed[: step.pop("output_bytes")]
         step["output_length"] = len(until_now.decode("utf-8", errors="ignore"))
-    return steps, end, printed.decode("utf-8", errors="ignore")
+    return calls, steps, end, printed.decode("utf-8", errors="ignore")
 
 
 def describe(end, steps):
@@ -118,12 +126,14 @@ def main():
     request = json.load(sys.stdin)
     problem = compile_code(request["code"])
     if problem is not None:
-        answer = {"status": "compile_error", "message": problem, "steps": [], "output": ""}
+        answer = {"status": "compile_error", "message": problem, "calls": [], "steps": [],
+                  "output": ""}  # fmt: skip
     else:
-        steps, end, output = record(request["input"])
+        calls, steps, end, output = record(request["input"])
         answer = {
             "status": end["end"],
             "message": describe(end, steps),
+            "calls": calls,
             "steps": steps,
             "output": output,
         }

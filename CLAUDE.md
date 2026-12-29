@@ -14,7 +14,9 @@ explain every part in depth in an interview. **Prefer simple, readable code over
 - [x] Phase 5: Recommendations in the app
 - [x] Phase 5.5: User accounts (real Google and GitHub sign-in is checked on the user's machine)
 - [x] Phase 6: Visualizer core
-- [ ] Phases 7-8: not started. Do NOT build or stub their features early.
+- [ ] Phase 7: in progress. Step 1 of 4 is done (call stack, call tree, `int a[]` arguments). Next is step 2
+  (linked lists and trees), only after the user says continue.
+- [ ] Phase 8: not started. Do NOT build or stub their features early.
 
 Update this list at the end of each phase.
 
@@ -296,8 +298,24 @@ Decided and built:
 - Drawings: `shapes.ts` decides, `ArrayDrawing.tsx` draws, with HTML and CSS only. An arrow needs `a[i]` in the
   code (plus the two ends of a binary search). Tests of these rules: `npm test` in `frontend`.
 - Host: a normal Linux VM, chosen in Phase 8. Test GDB there first.
-- Only the variables of the running function are shown. The call stack is Phase 7.
 - After a change in `visualizer`, build the image again. Its tests: `python -m pytest visualizer/tests`.
+
+## Phase 7: visualizer advanced
+
+- Steps: 1. recursion, 2. linked lists and trees, 3. graphs, 4. tests, docs with 5 interview questions. Stop after
+  each step. Only our own SVG with simple layouts, no graph package.
+- Step 1, built: `Recording.calls` has every call with its caller, arguments and result. A step stores only the number of
+  its call. The variables of an older call come from its last step, and its card says "may be out of date".
+- Results only for numbers, bool, characters and enums. More than 60 calls: only the call stack, no tree.
+- Step 2: follow pointers, each node once, at most 50 nodes. One parent each and no loop: a tree. A chain: a row.
+  Anything else: a graph. Measure the time of tracing.
+- Step 3: adjacency lists, with weights for pairs. `adj[u]` marks node u, arrays with the same index (`visited[u]`,
+  `dist[u]`) are shown next to the nodes. Guess grid or graph from the name, plus a Grid / Graph button. At most 20
+  nodes. Nodes do not move during the replay. Decided by the user:
+  1. Global declarations such as `vector<int> adj[200005]` and `visited[]` must work, showing only the nodes that are
+     really used.
+  2. In graphs that count from 1, node 0 is not drawn if it has no edges.
+  3. Arrows for edges in one direction, plain lines if both directions exist.
 
 ## How to work
 

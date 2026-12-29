@@ -127,12 +127,15 @@ def run_container(code: str, program_input: str) -> Recording:
     except ValidationError:
         # Without the details of the ValidationError, because they quote the user's data.
         if answer:
-            raise SandboxError("The answer of the container is not a recording.") from None
+            raise SandboxError(
+                "The answer of the container is not a recording. After an update of this app, "
+                "build the visualizer image again."
+            ) from None
         raise SandboxError(f"No answer. Is Docker running? {problem.strip()!r}") from None
 
 
 def failed(status: str, message: str) -> Recording:
-    return Recording(status=status, message=message, steps=[], output="")
+    return Recording(status=status, message=message, calls=[], steps=[], output="")
 
 
 def remove_container(name: str) -> None:
