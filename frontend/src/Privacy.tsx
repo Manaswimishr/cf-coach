@@ -1,5 +1,5 @@
 /** What the app stores. If you change what is stored, change this page too. */
-export function Privacy() {
+export function Privacy({ hasVisualizer }: { hasVisualizer: boolean }) {
   return (
     <section className="card privacy">
       <h2>Privacy</h2>
@@ -15,18 +15,22 @@ export function Privacy() {
         <li>Your own browser remembers the last handle. "Forget" removes it.</li>
         <li>
           For about an hour, our server remembers your IP address in memory, to limit how often one visitor can
-          run code or look up users. It is never saved.
+          use the expensive parts, such as looking up users. We never save it.
         </li>
       </ul>
 
-      <h3>The visualizer</h3>
-      <ul>
-        <li>
-          Your code and its input are sent to our server, run once in a locked container and then
-          deleted. They are never stored and never written to a log. Please do not put passwords in
-          them.
-        </li>
-      </ul>
+      {hasVisualizer && (
+        <>
+          <h3>The visualizer</h3>
+          <ul>
+            <li>
+              Your code and its input are sent to our server, run once in a locked container and then
+              deleted. They are never stored and never written to a log. Please do not put passwords
+              in them.
+            </li>
+          </ul>
+        </>
+      )}
 
       <h3>With an account</h3>
       <ul>
@@ -47,14 +51,19 @@ export function Privacy() {
           "Delete account" at the top of the page deletes all of that at once. The copy of the
           public Codeforces history follows after 30 days.
         </li>
-        <li>Backups are deleted after 7 days, so your data is gone from them a week later.</li>
+        <li>Older copies of the database are deleted after at most 7 days, so your data is gone from them a week later.</li>
       </ul>
 
       <h3>Who else is involved</h3>
       <ul>
         <li>
           Codeforces receives the handles that visitors look up. Google or GitHub know that you
-          signed in here. Nobody else receives data from us.
+          signed in here.
+        </li>
+        <li>
+          The public site runs at Vercel, and its database at Neon. As for every website, the company
+          that runs the server sees your IP address and the pages you open, and can keep them in its
+          own logs for some time. We do not sell or give data to anybody else.
         </li>
       </ul>
       <p className="muted">

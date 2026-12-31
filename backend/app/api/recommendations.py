@@ -79,7 +79,7 @@ def recommendations(
     user: User = Depends(get_stored_user),
     session: Session = Depends(get_session),
 ) -> RecommendationsResponse:
-    data, model = load_recommender()
+    data, model = load_recommender(session)
     result = recommend_for(session, data, model, user, datetime.now(UTC))
     saved_history.save_recommendations(session, claim.id, datetime.now(zone).date(), result)
     session.commit()

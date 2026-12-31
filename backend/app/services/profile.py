@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, aliased
 from app.codeforces.client import CodeforcesClient, CodeforcesError, HandleNotFound
 from app.codeforces.schemas import ApiRatingChange, ApiSubmission
 from app.models import Problem, RatingChange, Submission, User
+from app.services.cleanup import delete_old_lookups
 from app.services.problems import link_twins, problemset_is_old, save_problemset
 from app.services.topics import Attempt
 from app.services.user_history import save_user_history
@@ -109,7 +110,7 @@ def update_user_details(
 
 
 def refresh_problemset(engine: Engine, client: CodeforcesClient) -> None:
-    """Once a day, get new problems and new problem ratings."""
+    """Once a day, get new problems and new problem ratings. Old lookups are deleted then too."""
     with Session(engine) as session:
         if not problemset_is_old(session):
             return
@@ -121,6 +122,7 @@ def refresh_problemset(engine: Engine, client: CodeforcesClient) -> None:
         return
     with Session(engine) as session, session.begin():
         save_problemset(session, problemset)
+        delete_old_lookups(session, datetime.now(UTC))
 
 
 def load_attempts(

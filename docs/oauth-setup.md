@@ -3,7 +3,7 @@
 You create one "OAuth app" at each provider. It gives you a **client ID** (public) and a **client
 secret** (like a password). Both go into your `.env` file. It takes about 10 minutes and is free.
 
-This page is for your own computer. For a server, see "Values for a server" at the end.
+This page is for your own computer. For the public site, see "Values for the public site" at the end.
 
 - **Never** paste a secret in a chat, a screenshot or a commit. `.env` is ignored by git.
 - Google and GitHub are for signing in. Codeforces is for proving that a handle is yours (Part 3).
@@ -114,17 +114,18 @@ During development, press Ctrl+C in its terminal and run `uvicorn app.main:app -
 
 **If a secret leaks:** generate a new one on the same page, delete the old one, and update `.env`.
 
-## Values for a server
+## Values for the public site
 
-Create **new** apps with their own secrets, and keep the ones for your computer. Replace `your-domain.example`:
+Create **new** apps with their own secrets, and keep the ones for your computer. Replace `your-name.vercel.app` by the
+address of your site:
 
 | Provider | Homepage | Redirect URI |
 |---|---|---|
-| GitHub | `https://your-domain.example` | `https://your-domain.example/api/auth/github/callback` |
-| Google | not needed | `https://your-domain.example/api/auth/google/callback` |
-| Codeforces | not needed | `https://your-domain.example/api/auth/codeforces/callback` |
+| GitHub | `https://your-name.vercel.app` | `https://your-name.vercel.app/api/auth/github/callback` |
+| Google | not needed | `https://your-name.vercel.app/api/auth/google/callback` |
+| Codeforces | not needed | `https://your-name.vercel.app/api/auth/codeforces/callback` |
 
 **Google also needs:** open **Audience** and click **Publish app**. Until then, only the test users that you list can
 sign in. We ask only for the basic profile, so Google does not need to review the app for that.
 
-The rest is in [deployment.md](deployment.md).
+The keys do not go into your `.env`. [deployment.md](deployment.md), step 5, shows where they belong.

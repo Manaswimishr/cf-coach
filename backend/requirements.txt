@@ -14,4 +14,3 @@ tzdata>=2025.2
 # Recommendations. Not pinned, so that every supported Python version finds a ready-made package.
 numpy>=2.0
 scipy>=1.13
-xgboost>=2.1

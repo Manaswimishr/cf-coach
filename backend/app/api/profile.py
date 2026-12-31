@@ -111,7 +111,7 @@ class DetailsResponse(BaseModel):
 def get_client() -> CodeforcesClient:
     """One shared client. It gives up sooner than the collector, because a person is waiting."""
     return CodeforcesClient(
-        RateLimiter(get_engine()), http=httpx2.Client(timeout=30), max_attempts=2
+        RateLimiter(get_engine(), max_wait=20), http=httpx2.Client(timeout=30), max_attempts=2
     )
 
 

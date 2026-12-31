@@ -4,9 +4,7 @@ WORKDIR /app
 
 COPY backend/requirements.txt backend/
 COPY ml/requirements.txt ml/
-# XGBoost installs a 300 MB library for graphics cards, which we do not use.
-RUN pip install --no-cache-dir -r backend/requirements.txt -r ml/requirements.txt \
-    && pip freeze | grep -o "^nvidia[^=]*" | xargs --no-run-if-empty pip uninstall -y
+RUN pip install --no-cache-dir -r backend/requirements.txt -r ml/requirements.txt
 
 COPY backend backend
 COPY ml ml

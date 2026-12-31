@@ -41,7 +41,7 @@ def built(world, tmp_path, monkeypatch):  # noqa: F811
 
 def lists_for(engine, user_id, now=VALIDATION_START):
     with Session(engine) as session:
-        data, model = rec.load_recommender()
+        data, model = rec.load_recommender(session)
         return rec.recommend_for(session, data, model, session.get_one(User, user_id), now)
 
 
@@ -148,7 +148,7 @@ def test_twins_of_attempted_problems_are_not_recommended(built):
 def test_a_looked_up_user_gets_similar_users_but_never_joins_them(built):
     files = [rec.DATA_FILE, rec.MODEL_FILE]
     before = lists_for(built, 5)
-    old_data = rec.load_recommender()[0]
+    old_data = rec.load_recommender(Session(built))[0]
     user_id = add_user(built, "visitor", 1100, range(1, 31))
     result = lists_for(built, user_id)
     assert result.note is None
@@ -156,7 +156,7 @@ def test_a_looked_up_user_gets_similar_users_but_never_joins_them(built):
 
     model = files[1].read_bytes()
     build_recommender.main()
-    new_data = rec.load_recommender()[0]
+    new_data = rec.load_recommender(Session(built))[0]
     assert user_id not in new_data.user_ids
     assert (new_data.tried != old_data.tried).nnz == 0
     assert (new_data.recent != old_data.recent).nnz == 0
@@ -235,12 +235,12 @@ def test_the_app_describes_a_problem_like_the_training_did(built):
     seen = []
 
     class Model:
-        def inplace_predict(self, features):
+        def predict(self, features):
             seen.append(features)
             return np.ones(len(features))
 
     with Session(built) as session:
-        data, _ = rec.load_recommender()
+        data, _ = rec.load_recommender(session)
         user = session.get_one(User, 5)
         result = rec.recommend_for(session, data, Model(), user, VALIDATION_START)
     history = load(built)
@@ -324,7 +324,7 @@ def test_missing_files_give_a_clear_answer(api, monkeypatch, tmp_path):
 
 def test_files_of_another_database_are_noticed(api, built):
     with Session(built) as session, session.begin():
-        data = rec.load_recommender()[0]
+        data = rec.load_recommender(session)[0]
         data.candidate_ids = data.candidate_ids + 100_000
     sign_in(api.engine, api, "user5")
     assert api.get("/users/user5/recommendations").json()["code"] == "recommendations_not_built"

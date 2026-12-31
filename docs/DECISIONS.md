@@ -652,7 +652,7 @@ For each choice: what, why, and why not the main alternative.
   directly. Rootless Docker still uses it, and only makes the user less powerful after an escape.
 - **The price:** runs take about twice as long. If a program uses too much memory or starts too many processes, the whole
   container can end, so the page shows the reason but no steps.
-- **What stays:** a hole in gVisor. `docs/deployment.md` describes this risk, so the server starts with the visualizer
+- **What stays:** a hole in gVisor. `docs/deployment-server.md` describes this risk, so the server starts with the visualizer
   switched off.
 - **Without gVisor nothing runs on the server.** The runner names the runtime, and Docker refuses an unknown one.
 
@@ -694,10 +694,48 @@ For each choice: what, why, and why not the main alternative.
 
 ### Backups with pg_dump and cron, kept 7 days
 - **Why:** both are standard, and a file can be restored on any computer. The script reads each file once before it counts.
-- **Limit:** they are on the same server. `docs/deployment.md` says how to copy them.
+- **Limit:** they are on the same server. `docs/deployment-server.md` says how to copy them.
 
 ### The warning about DOMPurify does not affect us
 - **What:** `npm audit` reports a package inside Monaco. Both reports (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j) are about
   the option `SAFE_FOR_TEMPLATES`. We searched the code of Monaco 0.58.0, the newest version: it never uses this option.
 - **Why not force a newer DOMPurify:** Monaco contains its own copy, so the warning would go away and the code would
   stay the same.
+
+## Moving to Vercel
+
+### Vercel and Neon instead of a server of our own (decided by the user)
+- **Why:** both have a free plan without a credit card. A server with 4 GB of memory costs money every month.
+- **The price:** Vercel starts our code only when somebody asks for something, and does not let us start containers. So
+  **the visualizer is off there**. It still works on every computer with Docker.
+- **The way with a server stays** in `docs/deployment-server.md`. The app is the same, only the settings differ.
+
+### One small entry point, and the app stays as it is
+- **What:** `api/index.py` hands every address under `/api` to the FastAPI app. `vercel.json` has the rest: how the page
+  is built, and the same security headers as in the `Caddyfile`. A test compares the two.
+- **Why not a second backend for Vercel:** two versions of the access rules would soon differ.
+
+### The two prepared files are in the database
+- **What:** `scripts/publish_online.py` puts them into one row. At home, the app still reads the files.
+- **Why:** they are made from collected data, so they must not be in the repository. And on Vercel, no file stays.
+- **Why a script on the computer with the data:** preparing them needs all collected submissions, which are too large
+  for the free database. As before, users and problems are found by handle and contest, never by ID.
+
+### We read the trained XGBoost model ourselves
+- **What:** `solve_trees.py` follows the decision trees with NumPy. Training still uses XGBoost.
+- **Why:** a function on Vercel may have at most 225 MB. With XGBoost we had 238 MB, without it about 200 MB.
+- **Is it the same method?** Yes. The model is the same file, and a test checks that every probability is equal to
+  what XGBoost says, also for missing values.
+
+### What changes when several copies of the app can run
+- **The limit for Codeforces still holds,** because all copies share it through the database.
+- **A lookup waits at most 20 seconds for its turn.** After that, the page says "try again". Otherwise a long queue would
+  keep functions busy until Vercel stops them.
+- **The limits for each address are weaker:** every copy counts for itself. The expensive part, the visualizer, is off.
+- **Addresses of visitors** come from the header `x-real-ip`. Vercel always overwrites it, so nobody can invent one. We
+  trust it only on Vercel.
+- **Old lookups are deleted during the daily update of the problem list,** because there is no nightly job.
+
+### Prepared statements are off for the online database
+- **Why:** Neon shares few real connections between many visitors. A statement that was prepared on one connection may
+  be missing on the next.

@@ -8,7 +8,7 @@ from typing import Any
 import httpx2
 from pydantic import TypeAdapter, ValidationError
 
-from app.codeforces.rate_limiter import RateLimiter
+from app.codeforces.rate_limiter import QueueTooLong, RateLimiter
 from app.codeforces.schemas import ApiProblemset, ApiRatedUser, ApiRatingChange, ApiSubmission
 
 logger = logging.getLogger(__name__)
@@ -84,7 +84,10 @@ class CodeforcesClient:
         """Call one API method, retrying temporary failures after 5, 10, 20 and 40 seconds."""
         for attempt in range(1, self.max_attempts + 1):
             # Inside the loop, so that retries obey the rate limit too.
-            self.rate_limiter.wait()
+            try:
+                self.rate_limiter.wait()
+            except QueueTooLong as error:
+                raise CodeforcesUnavailable("Too many requests are waiting.") from error
             try:
                 return self._send_once(method, params)
             except TemporaryFailure as error:

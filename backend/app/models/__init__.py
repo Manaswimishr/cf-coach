@@ -14,6 +14,7 @@ from app.models.api_rate_limit import ApiRateLimit
 from app.models.base import Base
 from app.models.problem import Problem
 from app.models.rating_change import RatingChange
+from app.models.recommender_files import RecommenderFiles
 from app.models.submission import Submission
 from app.models.user import User
 
@@ -27,6 +28,7 @@ __all__ = [
     "LoginSession",
     "Problem",
     "RatingChange",
+    "RecommenderFiles",
     "RevisitClick",
     "RevisitSkip",
     "SavedRecommendation",

@@ -1,0 +1,14 @@
+# For Vercel, which reads this file here and does not follow -r lines. Everywhere else, use
+# backend/requirements-dev.txt. A test checks that the two files fit together. Not in this list:
+# uvicorn and alembic, because Vercel starts the app itself and the tables are updated from outside.
+fastapi==0.169.1
+pydantic==2.14.4
+pydantic-settings==2.16.4
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.11
+httpx2==2.18.3
+PyJWT==2.15.1
+tzdata>=2025.2
+# Pinned here, because a function may have at most 225 MB and these two are half of that.
+numpy==2.6.0
+scipy==1.18.1

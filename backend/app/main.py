@@ -59,7 +59,7 @@ def recommendations_not_built(request: Request, error: RecommendationsNotBuilt) 
     return error_response(
         503,
         "recommendations_not_built",
-        "Recommendations are not prepared on this computer yet. The README explains how, in "
+        "Recommendations are not prepared here yet. The README explains how, in "
         "the part about collected data.",
     )
 

@@ -37,6 +37,7 @@ const arrival = takeSignInResult();
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(null); // null: not known yet
+  const hasVisualizer = me === null || me.visualizer; // some places cannot run it, such as Vercel
   const [signInResult, setSignInResult] = useState(arrival.message);
   const [remembered, setRemembered] = useState(loadHandle);
   const firstHandle = arrival.handle || remembered; // the one that was just verified comes first
@@ -127,9 +128,11 @@ export default function App() {
             <a href="#" aria-current={page === "profile" ? "page" : undefined}>
               Profile
             </a>
-            <a href="#visualizer" aria-current={page === "visualizer" ? "page" : undefined}>
-              Visualizer
-            </a>
+            {hasVisualizer && (
+              <a href="#visualizer" aria-current={page === "visualizer" ? "page" : undefined}>
+                Visualizer
+              </a>
+            )}
           </nav>
           <form onSubmit={search}>
             <input
@@ -157,7 +160,7 @@ export default function App() {
         <div hidden={page !== "visualizer"}>
           <VisualizerPage me={me} opened={page === "visualizer"} />
         </div>
-        {page === "privacy" && <Privacy />}
+        {page === "privacy" && <Privacy hasVisualizer={hasVisualizer} />}
         <div hidden={page !== "profile"}>
           {remembered !== "" && (
             <p className="remembered">
@@ -172,9 +175,15 @@ export default function App() {
               <div className="message">
                 <h2>See where your practice stands</h2>
                 <p>
-                  Enter a Codeforces handle to see its rating history and solved problems, or watch your
-                  C++ code run in the <a href="#visualizer">visualizer</a>. To get recommendations for
-                  your Codeforces handle, sign in here and verify that the handle is yours.
+                  Enter a Codeforces handle to see its rating history and solved problems.
+                  {hasVisualizer && (
+                    <>
+                      {" "}
+                      Or watch your C++ code run in the <a href="#visualizer">visualizer</a>.
+                    </>
+                  )}{" "}
+                  To get recommendations for your Codeforces handle, sign in here and verify that the
+                  handle is yours.
                 </p>
                 {me?.account === null && <SignInLinks providers={me.providers} />}
               </div>
@@ -222,8 +231,11 @@ function VisualizerPage({ me, opened }: { me: Me | null; opened: boolean }) {
   if (me?.visualizer === false) {
     return (
       <div className="message">
-        <h2>The visualizer is switched off at the moment</h2>
-        <p>Everything else works. Please come back later.</p>
+        <h2>The visualizer is not available on this site</h2>
+        <p>
+          You can use it on your own computer. The{" "}
+          <a href="https://github.com/Manaswimishr/cf-coach#readme">project page</a> explains how.
+        </p>
       </div>
     );
   }

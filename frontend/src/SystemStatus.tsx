@@ -11,10 +11,10 @@ export function SystemStatus() {
         setText(
           database === "ok"
             ? "Backend: running · Database: connected"
-            : "Backend: running · Database: not reachable. Is Docker running?",
+            : "Backend: running · Database: not reachable",
         ),
       )
-      .catch(() => setText("Backend: not reachable. Is it running on port 8000?"));
+      .catch(() => setText("Backend: not reachable"));
   }, []);
 
   return (

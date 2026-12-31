@@ -397,7 +397,8 @@ def test_deleting_an_account_deletes_everything_private(browser, codeforces, eng
                                         reason=""))  # fmt: skip
 
     # Every table that is not a copy of public Codeforces data. A new table is checked too.
-    public = {"users", "problems", "submissions", "rating_changes", "api_rate_limit"}
+    public = {"users", "problems", "submissions", "rating_changes", "api_rate_limit",
+              "recommender_files"}  # fmt: skip
     private = [table for table in Base.metadata.sorted_tables if table.name not in public]
 
     def rows():

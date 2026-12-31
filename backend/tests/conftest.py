@@ -53,7 +53,7 @@ def engine(test_engine):
     with test_engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE accounts, users, problems, submissions, rating_changes "
+                "TRUNCATE accounts, users, problems, submissions, rating_changes, recommender_files "
                 "RESTART IDENTITY CASCADE"
             )
         )

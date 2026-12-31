@@ -14,7 +14,7 @@ from test_recommendations import add_user, built, lists_for  # noqa: F401
 from app.models import HandleClaim, Problem, RatingChange, Submission, User
 from app.services import recommendations as rec
 from app.services.cleanup import delete_old_lookups
-from app.services.transfer import export_data, import_data
+from app.services.transfer import export_data, import_data, publish_data
 
 
 def names(items):
@@ -60,7 +60,7 @@ def moved(built, tmp_path):  # noqa: F811
 
 def test_nobody_is_mistaken_for_somebody_else(moved):
     engine, _, exported, *_ = moved
-    data, _ = rec.load_recommender()
+    data, _ = rec.load_recommender(Session(engine))
     with Session(engine) as session:
         for exported_id, id_ in zip(range(1, 41), data.user_ids.tolist(), strict=True):
             handle = session.get_one(User, id_).handle
@@ -74,7 +74,7 @@ def test_nobody_is_mistaken_for_somebody_else(moved):
 
 def test_problems_and_twins_are_the_right_ones(moved):
     engine, *_ = moved
-    data, _ = rec.load_recommender()
+    data, _ = rec.load_recommender(Session(engine))
     with Session(engine) as session:
         contests = [session.get_one(Problem, id_).contest_id for id_ in data.problem_ids.tolist()]
         assert contests == list(range(1, 151))
@@ -97,7 +97,7 @@ def test_a_visitor_gets_the_same_recommendations_as_before(moved):
 
 def test_a_second_import_changes_nothing(moved):
     engine, zip_file, *_ = moved
-    first, _ = rec.load_recommender()
+    first, _ = rec.load_recommender(Session(engine))
     with Session(engine) as session, session.begin():
         import_data(session, zip_file, rec.DATA_FILE, rec.MODEL_FILE)
     second = rec.RecommenderData.load(rec.DATA_FILE)
@@ -107,6 +107,26 @@ def test_a_second_import_changes_nothing(moved):
         assert session.scalar(select(func.count()).select_from(User)) == 70
         kept = session.scalars(select(User).where(User.handle == "USER7")).one()
         assert (kept.source, kept.fetch_status) == ("on_demand", "done")
+
+
+def test_on_vercel_the_files_come_from_the_database(moved):
+    engine, zip_file, _, problems, before = moved
+    rec.DATA_FILE.unlink()
+    rec.MODEL_FILE.unlink()
+    with Session(engine) as session, pytest.raises(rec.RecommendationsNotBuilt):
+        rec.load_recommender(session)
+    loaded = []
+    for _ in range(2):  # publishing again replaces the row
+        with Session(engine) as session, session.begin():
+            assert publish_data(session, zip_file) == 40
+        with Session(engine) as session:
+            loaded.append(rec.load_recommender(session)[0])
+            assert rec.load_recommender(session)[0] is loaded[-1]  # kept in memory
+    assert loaded[0] is not loaded[1]
+    with Session(engine) as session:
+        ids = dict(session.execute(select(Problem.contest_id, Problem.id)).all())
+    visitor = add_user(engine, "visitor", 1500, [ids[contest] for contest in problems])
+    assert names(lists_for(engine, visitor).for_you) == names(before.for_you)
 
 
 def test_files_of_another_database_are_not_exported(moved, tmp_path):

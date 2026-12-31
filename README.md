@@ -24,7 +24,8 @@ similar users, reminds you to try hard problems again, and replays C++ code line
   up as you improve. Each problem shows its reason and an estimated solve chance.
 - **Focus areas and strengths:** topics in which you do worse or better than your rating predicts.
 - **Revisit list:** problems that were hard for you, again after 3, 7 and 21 days.
-- **Visualizer:** variables, arrays, recursion, linked lists, trees and graphs. Open to everybody, no sign-in.
+- **Visualizer:** variables, arrays, recursion, linked lists, trees and graphs. It needs Docker, so it is not part of
+  the live app. [Run it on your computer](#run-it-on-your-computer).
 
 Recommendations, focus areas, activity and the revisit list are private: only the signed-in, verified owner of a
 handle sees them. The backend enforces this, not only the page.
@@ -138,8 +139,11 @@ flowchart LR
   db --> ml[ml/build_recommender.py] -->|two files| backend
 ```
 
+The live app is smaller. The page and the same backend run on Vercel, and the database at Neon, both on free plans. The
+two files are in the database, and there is no runner.
+
 - **Stack:** React, TypeScript, Vite, Recharts, Monaco · Python, FastAPI, SQLAlchemy, Alembic · PostgreSQL ·
-  NumPy, SciPy, scikit-learn, XGBoost · Docker, GDB, gVisor, Caddy.
+  NumPy, SciPy, scikit-learn, XGBoost · Docker, GDB, gVisor, Caddy · Vercel, Neon.
 - **The visualizer** compiles the code, runs it under GDB in a container and records all variables at each line. The page
   replays the recording. Code is never stored or logged.
 - **Why it is built this way:** [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -183,7 +187,8 @@ environment active:
 
 GitHub Actions runs all of them, and starts the whole app from a fresh copy, on every push.
 
-Put it on a server: [docs/deployment.md](docs/deployment.md). Evaluate the models: [ml/README.md](ml/README.md).
+Put it online for free: [docs/deployment.md](docs/deployment.md). On a server of your own, with the visualizer:
+[docs/deployment-server.md](docs/deployment-server.md). Evaluate the models: [ml/README.md](ml/README.md).
 
 | Folder | Contents |
 |---|---|
@@ -192,7 +197,8 @@ Put it on a server: [docs/deployment.md](docs/deployment.md). Evaluate the model
 | `runner` | The small program that starts the containers for C++ code, and all their limits |
 | `visualizer` | What runs inside such a container, and example programs |
 | `ml` | Evaluation, and the script that prepares the recommendations |
-| `scripts` | Collect data, bring it to a server, clean up |
+| `api` | The entry point for Vercel. Its settings are in `vercel.json` |
+| `scripts` | Collect data, bring the results online, clean up |
 | `deploy` | Server setup, updates, backups |
 
 ## License

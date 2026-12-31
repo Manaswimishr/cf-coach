@@ -1,2 +1,5 @@
-# Extra package for the scripts in ml/. The others are in backend/requirements.txt.
+# Extra packages for the scripts in ml/. The others are in backend/requirements.txt.
 scikit-learn>=1.5
+# On Linux, the version without the 300 MB library for graphics cards.
+xgboost-cpu>=2.1; sys_platform == "linux"
+xgboost>=2.1; sys_platform != "linux"

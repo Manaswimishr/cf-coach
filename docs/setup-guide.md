@@ -160,7 +160,7 @@ alembic upgrade head
 **Check 1:** the prompt starts with `(.venv)`. You need this in every new terminal that runs Python;
 if it is missing, run the `Activate.ps1` line again from `backend`.
 
-**Check 2:** the tests end with `309 passed`:
+**Check 2:** the tests end with `324 passed`:
 
 ```powershell
 pytest
@@ -354,7 +354,7 @@ stop the database safely, use `docker compose stop`.
 | "password authentication failed" | `.env` was changed after the database was created; put the old password back |
 | "No module named ..." | `(.venv)` is not active; activate it |
 | "relation ... does not exist" | run `alembic upgrade head` in `backend` |
-| "Field required ... postgres_user" | the `.env` file is missing; do step B2 |
+| "No database is set" | the `.env` file is missing; do step B2 |
 | "Database connection problem ... Trying again" | the collector repairs this itself; nothing to do |
 | "Lost the database" | check that `docker compose ps` says `healthy`, then run the same command again |
 | "XGBoost Library (xgboost.dll) could not be loaded" | install the Microsoft Visual C++ Redistributable (x64) from Microsoft's website, then open a new terminal |

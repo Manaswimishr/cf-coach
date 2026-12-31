@@ -1,7 +1,9 @@
 """How often one visitor may use the expensive parts of the app.
 
-The counts are in the memory of this one backend process, so a restart forgets them. That is enough
-here, and no address of a visitor is ever stored.
+The counts are in the memory of this backend process, so a restart forgets them, and no address of a
+visitor is ever stored. Vercel may run several copies of the backend, and each counts for itself. There
+these limits only slow one visitor down. What protects Codeforces is the rate limiter in the database,
+which all copies share.
 """
 
 import ipaddress
@@ -14,6 +16,7 @@ from contextlib import AbstractContextManager, contextmanager
 from fastapi import Request
 
 from app.api.access import Refused
+from app.config import ON_VERCEL
 
 HOUR = 60 * 60
 
@@ -66,6 +69,8 @@ waiting_for_codeforces = threading.BoundedSemaphore(3)
 def visitor_address(request: Request) -> str:
     """The visitor's IP address. Behind our web server, uvicorn reads it from X-Forwarded-For."""
     host = request.client.host if request.client else ""
+    if ON_VERCEL:  # it always writes this header itself, so a visitor cannot invent an address
+        host = request.headers.get("x-real-ip", "")
     try:
         address = ipaddress.ip_address(host)
     except ValueError:

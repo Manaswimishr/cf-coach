@@ -5,23 +5,24 @@ tried in the last 90 days, from 100 below to 200 above the user's rating. Do not
 "Focus areas" and "Stretch" use the same scores for other problems. They were never evaluated.
 """
 
+import io
 from dataclasses import dataclass, fields
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import numpy as np
-import xgboost
 from scipy import sparse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import REPO_ROOT
-from app.models import Problem, User
+from app.models import Problem, RecommenderFiles, User
 from app.services.history import History, load_history
 from app.services.profile import load_attempts
 from app.services.recommender import MAX_PROBLEM_RATING, MIN_PROBLEM_RATING, RECOMMENDATIONS
 from app.services.similar_users import closest_users, top_columns
 from app.services.solve_features import PROBLEM_COLUMNS, user_features
+from app.services.solve_trees import SolveTrees
 from app.services.topics import summarize_problems, topic_stats
 
 DATA_FILE = REPO_ROOT / "data" / "recommender.npz"
@@ -65,7 +66,7 @@ class RecommenderData:
     def until(self) -> date:
         return datetime.fromtimestamp(int(self.cutoff), UTC).date()
 
-    def save(self, path: Path) -> None:
+    def save(self, path: Path | io.BytesIO) -> None:
         arrays = {}
         for field in fields(self):
             value = getattr(self, field.name)
@@ -79,7 +80,7 @@ class RecommenderData:
         np.savez_compressed(path, **arrays)
 
     @classmethod
-    def load(cls, path: Path) -> "RecommenderData":
+    def load(cls, path: Path | io.BytesIO) -> "RecommenderData":
         with np.load(path) as file:
             values = {}
             for field in fields(cls):
@@ -115,7 +116,7 @@ class Recommendations:
 
 
 def recommend_for(
-    session: Session, data: RecommenderData, model: xgboost.Booster, user: User, now: datetime
+    session: Session, data: RecommenderData, model: SolveTrees, user: User, now: datetime
 ) -> Recommendations:
     history = load_history(session, now, [user.id])
     if not np.isin(data.candidate_ids, history.problem_ids).all():
@@ -264,7 +265,7 @@ def solve_chances(data, model, history, candidate, shown, rating, now) -> list[s
         np.full(count, rating),
     )
     features[:, PROBLEM_COLUMNS] = data.problem_features[shown]
-    return [chance_in_words(chance) for chance in model.inplace_predict(features)]
+    return [chance_in_words(chance) for chance in model.predict(features)]
 
 
 def chance_in_words(chance: float) -> str:
@@ -275,16 +276,28 @@ def chance_in_words(chance: float) -> str:
     return "Uncertain"  # one band below 70%: see docs/DECISIONS.md
 
 
-_loaded: tuple[int, RecommenderData, xgboost.Booster] | None = None
+_loaded: tuple[object, RecommenderData, SolveTrees] | None = None
 
 
-def load_recommender() -> tuple[RecommenderData, xgboost.Booster]:
-    """The files, kept in memory. After a rebuild they are read again, without a restart."""
+def load_recommender(session: Session) -> tuple[RecommenderData, SolveTrees]:
+    """The two files, kept in memory. After a rebuild they are read again, without a restart.
+
+    They are in the data folder. Vercel has no such folder, so there they are in the database.
+    """
     global _loaded
-    if not DATA_FILE.exists() or not MODEL_FILE.exists():
+    on_disk = DATA_FILE.exists() and MODEL_FILE.exists()
+    if on_disk:
+        version = DATA_FILE.stat().st_mtime_ns
+    else:
+        version = session.scalar(select(RecommenderFiles.saved_at))
+    if version is None:
         raise RecommendationsNotBuilt("The files do not exist.")
-    changed_at = DATA_FILE.stat().st_mtime_ns
-    if _loaded is None or _loaded[0] != changed_at:
-        model = xgboost.Booster(model_file=str(MODEL_FILE))
-        _loaded = (changed_at, RecommenderData.load(DATA_FILE), model)
+    if _loaded is None or _loaded[0] != version:
+        if on_disk:
+            data, model = DATA_FILE.read_bytes(), MODEL_FILE.read_bytes()
+        else:
+            row = session.scalars(select(RecommenderFiles)).one()
+            data, model = row.data, row.model
+        trees = SolveTrees(model)
+        _loaded = (version, RecommenderData.load(io.BytesIO(data)), trees)
     return _loaded[1], _loaded[2]

@@ -15,11 +15,11 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models import Problem, User
+from app.models import Problem, RecommenderFiles, User
 from app.services.bulk import insert_rows
 from app.services.recommendations import RecommenderData
 
@@ -50,8 +50,8 @@ def export_data(session: Session, data_file: Path, model_file: Path, target: Pat
     return len(users)
 
 
-def import_data(session: Session, source: Path, data_file: Path, model_file: Path) -> int:
-    """Read the zip file. Safe to repeat, also on a server that is in use. The caller commits."""
+def read_export(session: Session, source: Path) -> tuple[RecommenderData, bytes]:
+    """Read the zip file and replace all ids by those of this database. Safe to repeat."""
     with zipfile.ZipFile(source) as archive:
         problems = json.loads(archive.read("problems.json"))
         users = json.loads(archive.read("users.json"))
@@ -65,13 +65,29 @@ def import_data(session: Session, source: Path, data_file: Path, model_file: Pat
     data.candidate_ids = translate(data.candidate_ids, problem_ids)
     data.user_ids = translate(data.user_ids, user_ids)
 
+    return data, model
+
+
+def publish_data(session: Session, source: Path) -> int:
+    """Save the files in the database, for Vercel, which has no data folder. The caller commits."""
+    data, model = read_export(session, source)
+    content = io.BytesIO()
+    data.save(content)
+    session.execute(delete(RecommenderFiles))
+    session.add(RecommenderFiles(id=1, data=content.getvalue(), model=model))
+    return len(data.user_ids)
+
+
+def import_data(session: Session, source: Path, data_file: Path, model_file: Path) -> int:
+    """Write the files into the data folder of a server. The caller commits."""
+    data, model = read_export(session, source)
     data_file.parent.mkdir(exist_ok=True)
     model_file.write_bytes(model)
     # Last, and in one step: a running backend reads both files again when this one changes.
     unfinished = data_file.with_name("recommender_unfinished.npz")
     data.save(unfinished)
     unfinished.replace(data_file)
-    return len(users)
+    return len(data.user_ids)
 
 
 def translate(ids: np.ndarray, new_ids: dict[int, int]) -> np.ndarray:

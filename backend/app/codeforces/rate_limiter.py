@@ -18,16 +18,22 @@ from app.models import ApiRateLimit
 SECONDS_BETWEEN_REQUESTS = 2.1
 
 
+class QueueTooLong(Exception):
+    """So many requests are waiting that this one would take too long."""
+
+
 class RateLimiter:
     def __init__(
         self,
         engine: Engine,
         interval: float = SECONDS_BETWEEN_REQUESTS,
         sleep: Callable[[float], None] = time.sleep,
+        max_wait: float | None = None,
     ):
         self.engine = engine
         self.interval = interval
         self.sleep = sleep
+        self.max_wait = max_wait  # in seconds. None: wait as long as it takes
 
     def wait(self) -> None:
         """Block until this caller may send one request."""
@@ -45,6 +51,8 @@ class RateLimiter:
             # it is the one clock that all processes share.
             now = connection.scalar(select(func.clock_timestamp()))
             slot = max(now, next_free)
+            if self.max_wait is not None and (slot - now).total_seconds() > self.max_wait:
+                raise QueueTooLong  # nothing is saved, so no slot is lost
             connection.execute(
                 update(ApiRateLimit)
                 .where(ApiRateLimit.id == 1)
