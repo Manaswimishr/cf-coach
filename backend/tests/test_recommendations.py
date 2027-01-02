@@ -1,4 +1,4 @@
-"""The app must recommend exactly what the frozen method of Phase 4 recommends."""
+"""The app must recommend exactly what the frozen method of ml/ recommends."""
 
 from datetime import UTC, datetime, timedelta
 

@@ -3,7 +3,7 @@
     python ml/build_recommender.py
 
 Run it once after collecting data, and again after collecting new data. It reads sampled users only
-and writes two files to data/. The method and all settings are the frozen ones of Phase 4.
+and writes two files to data/. The method and all settings are the frozen ones of ml/final_test.py.
 """
 
 import sys

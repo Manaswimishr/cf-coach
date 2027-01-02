@@ -1,6 +1,6 @@
 """Topic statistics for the profile page and the baseline recommender.
 
-NEVER use the score, or anything else from this file, as a training feature in Phase 4.
+NEVER use the score, or anything else from this file, as a training feature.
 `difference_from_expected` falls back to the user's later rating when they were unrated at the time.
 Seen from that moment, this is the future, so a model trained on it would be tested unfairly.
 

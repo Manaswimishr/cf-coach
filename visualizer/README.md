@@ -14,6 +14,6 @@ Runs a C++ program line by line in a locked container and records its variables.
 | `tests/` | real programs in the real container, also hostile ones |
 
 The container is started by `runner/sandbox.py`, which also holds all security limits.
-How to run it: [README](../README.md), without the page: [setup guide](../docs/setup-guide.md).
+How to run it: [README](../README.md). Without the page, from the repo root:
+`python visualizer/try_it.py visualizer/examples/sorting.cpp --input "3  3 1 2"`
 Tests: `python -m pytest visualizer/tests` from the repo root.
- Why it is built this way: [docs/DECISIONS.md](../docs/DECISIONS.md).

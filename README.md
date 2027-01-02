@@ -84,8 +84,15 @@ To update: `git pull`, then the command of step 3 again.
 
 ### Sign-in with Google, GitHub and Codeforces
 
-Create your own free keys and put them into `.env`: [docs/oauth-setup.md](docs/oauth-setup.md) shows each click. One of
-Google or GitHub is enough. Then run `docker compose up -d --wait`.
+Create your own free OAuth apps and put their keys into `.env`. Google or GitHub is enough.
+
+| Provider | Where | Redirect URI |
+|---|---|---|
+| GitHub | https://github.com/settings/developers | `http://localhost:5173/api/auth/github/callback` |
+| Google | https://console.cloud.google.com/auth/clients | `http://localhost:5173/api/auth/google/callback` |
+| Codeforces, to verify a handle | https://codeforces.com/settings/api | `http://localhost:5173/api/auth/codeforces/callback` |
+
+Then run `docker compose up -d --wait`.
 
 ### Collect data for the recommendations
 
@@ -146,7 +153,6 @@ two files are in the database, and there is no runner.
   NumPy, SciPy, scikit-learn, XGBoost · Docker, GDB, gVisor, Caddy · Vercel, Neon.
 - **The visualizer** compiles the code, runs it under GDB in a container and records all variables at each line. The page
   replays the recording. Code is never stored or logged.
-- **Why it is built this way:** [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Results
 
@@ -175,9 +181,34 @@ What these numbers do not say:
 
 ## Development
 
-To change the code, run the backend and the frontend directly, with automatic reload:
-[docs/setup-guide.md](docs/setup-guide.md), step by step on Windows. Tests, from the repo root with the virtual
-environment active:
+To change the code, run the backend and the frontend directly, with automatic reload. You need Python 3.11 or newer and
+Node.js 22.18 or newer. From the repo root, with an activated virtual environment:
+
+```bash
+python -m pip install -r backend/requirements-dev.txt
+```
+
+```bash
+npm install --prefix frontend
+```
+
+```bash
+docker compose up -d --build --wait db runner
+```
+
+```bash
+alembic -c backend/alembic.ini upgrade head
+```
+
+```bash
+uvicorn app.main:app --reload --app-dir backend
+```
+
+In a second terminal, and then open http://localhost:5173:
+
+```bash
+npm run dev --prefix frontend
+```
 
 | Tests | Command | Need |
 |---|---|---|
@@ -187,8 +218,7 @@ environment active:
 
 GitHub Actions runs all of them, and starts the whole app from a fresh copy, on every push.
 
-Put it online for free: [docs/deployment.md](docs/deployment.md). On a server of your own, with the visualizer:
-[docs/deployment-server.md](docs/deployment-server.md). Evaluate the models: [ml/README.md](ml/README.md).
+How to evaluate the models: [ml/README.md](ml/README.md).
 
 | Folder | Contents |
 |---|---|

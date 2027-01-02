@@ -1,4 +1,4 @@
-/** Clicks on "Done" and "Skip" that this browser remembered before accounts existed (Phase 5).
+/** Clicks on "Done" and "Skip" that this browser remembered before accounts existed.
  *  They are only read here, to move them into the account. */
 export type Reviews = {
   done: Record<string, string[]>; // problem key -> times of the clicks

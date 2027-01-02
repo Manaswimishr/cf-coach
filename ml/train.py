@@ -1,4 +1,4 @@
-"""Trains the Phase 4 models and compares them on the validation period.
+"""Trains the models and compares them on the validation period.
 
     python ml/train.py
 

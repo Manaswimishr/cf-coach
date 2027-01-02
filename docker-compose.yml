@@ -1,6 +1,6 @@
 # The whole app:            docker compose up -d --build --wait
 # Only for development:     docker compose up -d --build --wait db runner
-# On a server, docker-compose.server.yml is added. See docs/deployment-server.md.
+# On a server, docker-compose.server.yml is added.
 
 services:
   db:

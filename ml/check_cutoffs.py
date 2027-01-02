@@ -2,7 +2,7 @@
 
     python ml/check_cutoffs.py
 
-Result: no fixed cutoff. The app uses each user's 3 lowest topics below 0 (see docs/DECISIONS.md).
+Result: no fixed cutoff. The app uses each user's 3 lowest topics below 0.
 
 Reads only sampled users and only submissions from before the test period. Scores use only what
 was known on VALIDATION_START. Prints totals, never handles. Changes nothing.

@@ -1,4 +1,4 @@
-"""Tests for the Phase 4 models in /ml."""
+"""Tests for the models in /ml."""
 
 import random
 from datetime import timedelta
@@ -186,7 +186,7 @@ def test_margins_compare_models_on_the_same_users(world):
 # Ranking
 
 
-def test_snapshot_agrees_with_the_phase_3_evaluation(world):
+def test_snapshot_agrees_with_the_baseline_evaluation(world):
     """Two separate calculations, one with SQL and objects and one with arrays."""
     with Session(world) as session:
         old = evaluate.load_data(session, VALIDATION_START, VALIDATION_END)

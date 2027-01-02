@@ -44,7 +44,7 @@ def publish(here: Engine, online: Engine) -> int:
 def main() -> None:
     address = Settings().online_database_url.get_secret_value()
     if not address:
-        raise SystemExit("Add the line ONLINE_DATABASE_URL=... to .env. See docs/deployment.md.")
+        raise SystemExit("Add the line ONLINE_DATABASE_URL=... to .env.")
     online = make_engine(for_psycopg(address))
     here = get_engine().url
     there = online.url

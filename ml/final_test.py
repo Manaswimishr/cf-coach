@@ -1,4 +1,4 @@
-"""The final comparison of Phase 4, with every setting fixed in advance.
+"""The final comparison, with every setting fixed in advance.
 
     python ml/final_test.py
 
@@ -141,7 +141,7 @@ def report(title: str, earlier: datetime, start: datetime, end: datetime) -> str
 
 
 def main(arguments: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="The final comparison of Phase 4.")
+    parser = argparse.ArgumentParser(description="The final comparison.")
     parser.add_argument("--final-test", action="store_true", help="read the test period, ONCE")
     if not parser.parse_args(arguments).final_test:
         print(

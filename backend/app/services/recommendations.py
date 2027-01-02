@@ -1,6 +1,6 @@
 """The three lists of recommended problems in the app.
 
-"For you" is the method that won the final test of Phase 4: what the 50 most similar sampled users
+"For you" is the method that won the final test: what the 50 most similar sampled users
 tried in the last 90 days, from 100 below to 200 above the user's rating. Do not change it.
 "Focus areas" and "Stretch" use the same scores for other problems. They were never evaluated.
 """
@@ -28,7 +28,7 @@ from app.services.topics import summarize_problems, topic_stats
 DATA_FILE = REPO_ROOT / "data" / "recommender.npz"
 MODEL_FILE = REPO_ROOT / "data" / "solve_model.json"
 
-# Frozen in Phase 4 (ml/final_test.py). A test checks that both places agree.
+# Frozen before the final test (ml/final_test.py). A test checks that both places agree.
 NEIGHBORS = 50
 NEIGHBOR_DAYS = 90
 FOR_YOU_RANGE = (-100, 200)
@@ -204,7 +204,7 @@ def in_range(problem_rating: np.ndarray, lowest: int, highest: int) -> np.ndarra
 
 
 def around(problem_rating: np.ndarray, rating: int, rating_range: tuple[int, int]) -> np.ndarray:
-    """The same rule as in Phase 4: no problem is easier than 800 or harder than 3500."""
+    """The same rule as in the evaluation: no problem is easier than 800 or harder than 3500."""
     base = min(max(rating, MIN_PROBLEM_RATING), MAX_PROBLEM_RATING)
     return in_range(problem_rating, base + rating_range[0], base + rating_range[1])
 
@@ -213,7 +213,7 @@ def find_neighbors(data: RecommenderData, history: History, user_id: int) -> spa
     """One row: the similarity of the user to their 50 closest sampled users, 0 for all others."""
     tried_ids = history.problem_ids[history.problem]
     columns = np.flatnonzero(np.isin(data.problem_ids, tried_ids))
-    # Problems that no sampled user knows still count for the length, as in Phase 4.
+    # Problems that no sampled user knows still count for the length, as in the evaluation.
     value = np.float32(1 / np.sqrt(len(tried_ids)))
     row = sparse.csr_matrix(
         (np.full(len(columns), value, dtype=np.float32), columns, [0, len(columns)]),
@@ -255,7 +255,7 @@ def load_problems(session: Session, problem_ids: np.ndarray) -> list[Problem]:
 
 
 def solve_chances(data, model, history, candidate, shown, rating, now) -> list[str]:
-    """If the user tries it, will they solve it within 7 days? In words, from the Phase 4 model."""
+    """If the user tries it, will they solve it within 7 days? In words, from the solve model."""
     count = len(shown)
     features = user_features(
         history,
@@ -273,7 +273,7 @@ def chance_in_words(chance: float) -> str:
         return "Very likely"
     if chance >= 0.70:
         return "Likely"
-    return "Uncertain"  # one band below 70%: see docs/DECISIONS.md
+    return "Uncertain"  # one band for everything below 70%
 
 
 _loaded: tuple[object, RecommenderData, SolveTrees] | None = None
